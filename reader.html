@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102c36">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'">
+<title>SPL Members · ยอดขาย</title>
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="mobile.css">
+<script defer src="dashboard.js"></script>
+</head>
+<body>
+<header><div><strong>SPL<b>.</b></strong> Members <span><a href="./" style="color:inherit">กลับหน้าหลัก</a></span></div></header>
+<main>
+<section id="start">
+  <div class="intro">
+    <h1>ดูยอดขายรายสาขา</h1>
+    <p>เลือกไฟล์จากโทรศัพท์เพื่อดูยอดขาย จำนวนลูกค้า และสินค้าขายดี</p>
+    <button id="choose">เลือกไฟล์ Excel หรือ CSV</button>
+    <button id="sample" class="plain">ลองดูตัวอย่าง →</button>
+  </div>
+  <h2>ใช้ไฟล์แบบไหนได้บ้าง</h2>
+  <p>ไฟล์ .xlsx ชีตแรก หรือ CSV แบบ UTF-8 ที่มีหัวตาราง 6 ช่อง</p>
+  <dl>
+    <dt>ไอดีลูกค้า</dt><dd>00021</dd><dt>ประเภทลูกค้า</dt><dd>สมาชิก</dd>
+    <dt>ช่วงที่ซื้อ</dt><dd>27/12/2569 14:30</dd><dt>สินค้าที่ซื้อ</dt><dd>รองเท้าวิ่ง</dd>
+    <dt>ราคา</dt><dd>1,590.00</dd><dt>สาขา</dt><dd>สยาม</dd>
+  </dl>
+  <p>ใช้รายงาน CSV จากเมนูรายงานใน SPL Members ได้ด้วย</p>
+  <button class="link" id="template">ดาวน์โหลดแม่แบบ Excel</button>
+</section>
+<input hidden id="file" type="file" accept=".csv,.xlsx">
+<p id="notice" role="status"></p>
+<section hidden id="report">
+  <div class="row"><h1>ยอดขาย</h1><button class="link" id="close">ปิดรายงาน</button></div>
+  <p id="source"></p>
+  <div class="row filters">
+    <select id="branch" aria-label="สาขา"></select>
+    <select id="period" aria-label="ช่วงเวลา"></select>
+  </div>
+  <div class="total">
+    <span>ยอดขายรวม</span><strong id="amount"></strong>
+    <div class="row"><div><span id="people-label">ลูกค้า</span><b id="people"></b></div><div><span>รายการซื้อ</span><b id="orders"></b></div></div>
+  </div>
+  <p id="period-note"></p>
+  <h2>ยอดขายตามสาขา</h2><div id="ranking"></div>
+  <section id="details">
+    <h2>สินค้าขายดีตามยอดขาย</h2><div id="products"></div>
+    <h2>ลูกค้าแต่ละประเภท</h2><div id="tiers"></div>
+    <h2>การซื้อซ้ำ</h2><p id="repeat"></p>
+  </section>
+  <button id="replace">เลือกไฟล์อื่น</button>
+</section>
+<footer>ข้อมูลอยู่ในหน้านี้จนกว่าจะปิดหรือโหลดใหม่ ไม่มีการอัปโหลดหรือซิงก์ข้ามอุปกรณ์</footer>
+</main>
+</body></html>

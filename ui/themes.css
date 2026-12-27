@@ -1,0 +1,640 @@
+
+/* ==================================================
+   SPL MEMBERS — CUSTOMER ANALYTICS
+   DESIGN SYSTEM & THEME TOKENS
+   File: css/themes.css
+   Version: 1.0
+================================================== */
+
+
+/* ==================================================
+   01. GLOBAL DESIGN TOKENS
+================================================== */
+
+:root {
+
+    /* Typography */
+
+    --font-family: "Inter", "IBM Plex Sans Thai",
+                   sans-serif;
+
+    --font-scale: 1;
+
+    --font-xs: 0.75rem;
+    --font-sm: 0.875rem;
+    --font-base: 1rem;
+    --font-md: 1.125rem;
+    --font-lg: 1.25rem;
+    --font-xl: 1.5rem;
+    --font-2xl: 2rem;
+    --font-3xl: 2.5rem;
+
+
+    /* Spacing */
+
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+    --space-10: 40px;
+    --space-12: 48px;
+
+
+    /* Border Radius */
+
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
+    --radius-full: 9999px;
+
+
+    /* Layout */
+
+    --sidebar-width: 260px;
+    --sidebar-collapsed-width: 80px;
+    --header-height: 72px;
+    --mobile-nav-height: 68px;
+    --content-max-width: 1600px;
+
+
+    /* Animation */
+
+    --transition-fast: 0.15s ease;
+    --transition: 0.25s ease;
+    --transition-slow: 0.4s ease;
+
+
+    /* Z-Index */
+
+    --z-header: 100;
+    --z-sidebar: 200;
+    --z-overlay: 190;
+    --z-mobile-nav: 300;
+    --z-modal: 1000;
+    --z-toast: 2000;
+    --z-splash: 9999;
+
+
+    /* Status Colors */
+
+    --success: #16845B;
+    --success-soft: #E5F7EF;
+
+    --warning: #A16207;
+    --warning-soft: #FFF4D9;
+
+    --danger: #DC3545;
+    --danger-soft: #FDEBED;
+
+    --info: #2563EB;
+    --info-soft: #EAF2FF;
+
+
+    /* Member Tier Colors */
+
+    --gold: #D4A72C;
+    --gold-soft: #FFF5D6;
+
+    --platinum: #64748B;
+    --platinum-soft: #E8EDF4;
+
+    --diamond: #3878CE;
+    --diamond-soft: #E1EDFF;
+
+}
+
+
+/* ==================================================
+   02. PREMIUM ENTERPRISE
+   Navy Blue + Gold
+   Default Theme
+================================================== */
+
+:root,
+[data-theme="enterprise"] {
+
+    color-scheme: light;
+
+    --primary: #14223C;
+    --primary-dark: #0B1629;
+    --primary-light: #E8EDF5;
+    --on-primary: #FFFFFF;
+
+    --accent: #DCB34E;
+    --accent-soft: #FBF3DC;
+    --on-accent: #14223C;
+
+    --background: #F3F5F9;
+    --surface: #FFFFFF;
+    --surface-secondary: #F8FAFC;
+    --surface-hover: #EDF1F7;
+
+    --sidebar: #14223C;
+    --sidebar-text: #A7B4CA;
+    --sidebar-active: #FFFFFF;
+    --sidebar-hover: #22334F;
+    --sidebar-border: #2A3952;
+
+    --text: #19273E;
+    --text-secondary: #64748B;
+    --text-muted: #8491A5;
+
+    --border: #E2E8F0;
+    --input-background: #FFFFFF;
+
+    --chart-primary: #DCB34E;
+    --chart-secondary: #4775C8;
+    --chart-tertiary: #94A3B8;
+    --chart-grid: #E8EDF4;
+
+    --brand-gradient:
+        linear-gradient(
+            145deg,
+            #0B1629 0%,
+            #14223C 55%,
+            #243C62 100%
+        );
+
+    --brand-text: #FFFFFF;
+
+    --shadow-sm:
+        0 2px 8px rgba(20, 34, 60, 0.04);
+
+    --shadow:
+        0 4px 20px rgba(20, 34, 60, 0.06);
+
+    --shadow-lg:
+        0 12px 40px rgba(20, 34, 60, 0.12);
+
+}
+
+
+/* ==================================================
+   03. MODERN MINIMAL
+   White + Blue
+================================================== */
+
+[data-theme="minimal"] {
+
+    color-scheme: light;
+
+    --primary: #3869D4;
+    --primary-dark: #244CA8;
+    --primary-light: #E5EDFC;
+    --on-primary: #FFFFFF;
+
+    --accent: #3869D4;
+    --accent-soft: #E5EDFC;
+    --on-accent: #FFFFFF;
+
+    --background: #EDF2F9;
+    --surface: #FFFFFF;
+    --surface-secondary: #F7F9FD;
+    --surface-hover: #E5EDF9;
+
+    --sidebar: #FFFFFF;
+    --sidebar-text: #64748B;
+    --sidebar-active: #3869D4;
+    --sidebar-hover: #EDF3FF;
+    --sidebar-border: #E0E7F1;
+
+    --text: #193459;
+    --text-secondary: #64748B;
+    --text-muted: #8292AA;
+
+    --border: #DCE5F2;
+    --input-background: #FFFFFF;
+
+    --chart-primary: #3869D4;
+    --chart-secondary: #8DB3F2;
+    --chart-tertiary: #B9CBE5;
+    --chart-grid: #E0E7F1;
+
+    --brand-gradient:
+        linear-gradient(
+            145deg,
+            #244CA8 0%,
+            #3869D4 55%,
+            #6D96EB 100%
+        );
+
+    --brand-text: #FFFFFF;
+
+    --shadow-sm:
+        0 2px 8px rgba(56, 105, 212, 0.04);
+
+    --shadow:
+        0 4px 20px rgba(56, 105, 212, 0.07);
+
+    --shadow-lg:
+        0 12px 40px rgba(56, 105, 212, 0.12);
+
+}
+
+
+/* ==================================================
+   04. DARK INTELLIGENCE
+   Dark Navy + Gold
+================================================== */
+
+[data-theme="dark"] {
+
+    color-scheme: dark;
+
+    --primary: #EAC34F;
+    --primary-dark: #C7A235;
+    --primary-light: #40391F;
+    --on-primary: #101827;
+
+    --accent: #EAC34F;
+    --accent-soft: #40391F;
+    --on-accent: #101827;
+
+    --background: #0D1522;
+    --surface: #1B283A;
+    --surface-secondary: #202E42;
+    --surface-hover: #26364B;
+
+    --sidebar: #080F1A;
+    --sidebar-text: #94A3B8;
+    --sidebar-active: #EAC34F;
+    --sidebar-hover: #1B283A;
+    --sidebar-border: #263448;
+
+    --text: #EDF3FF;
+    --text-secondary: #A5B3C8;
+    --text-muted: #94A3B8;
+
+    --border: #304056;
+    --input-background: #162235;
+
+    --chart-primary: #EAC34F;
+    --chart-secondary: #6489C7;
+    --chart-tertiary: #60748F;
+    --chart-grid: #304056;
+
+    --brand-gradient:
+        linear-gradient(
+            145deg,
+            #080F1A 0%,
+            #142033 55%,
+            #26364B 100%
+        );
+
+    --brand-text: #FFFFFF;
+
+    --shadow-sm:
+        0 2px 8px rgba(0, 0, 0, 0.12);
+
+    --shadow:
+        0 4px 20px rgba(0, 0, 0, 0.2);
+
+    --shadow-lg:
+        0 12px 40px rgba(0, 0, 0, 0.35);
+
+}
+
+
+/* ==================================================
+   05. OCEAN BLUE
+   Deep Blue + Cyan
+================================================== */
+
+[data-theme="ocean"] {
+
+    color-scheme: light;
+
+    --primary: #103D63;
+    --primary-dark: #092C49;
+    --primary-light: #DCECF6;
+    --on-primary: #FFFFFF;
+
+    --accent: #269ED1;
+    --accent-soft: #DDF2FA;
+    --on-accent: #092C49;
+
+    --background: #EAF4FA;
+    --surface: #FFFFFF;
+    --surface-secondary: #F4FAFD;
+    --surface-hover: #DCEEF8;
+
+    --sidebar: #103D63;
+    --sidebar-text: #A5C6DC;
+    --sidebar-active: #FFFFFF;
+    --sidebar-hover: #205579;
+    --sidebar-border: #2B5878;
+
+    --text: #123653;
+    --text-secondary: #52758D;
+    --text-muted: #7897AB;
+
+    --border: #D3E5EF;
+    --input-background: #FFFFFF;
+
+    --chart-primary: #269ED1;
+    --chart-secondary: #103D63;
+    --chart-tertiary: #8BC8E2;
+    --chart-grid: #DCEAF3;
+
+    --brand-gradient:
+        linear-gradient(
+            145deg,
+            #092C49 0%,
+            #103D63 55%,
+            #237FA9 100%
+        );
+
+    --brand-text: #FFFFFF;
+
+    --shadow-sm:
+        0 2px 8px rgba(16, 61, 99, 0.04);
+
+    --shadow:
+        0 4px 20px rgba(16, 61, 99, 0.07);
+
+    --shadow-lg:
+        0 12px 40px rgba(16, 61, 99, 0.14);
+
+}
+
+
+/* ==================================================
+   06. EMERALD
+   Deep Green + Emerald
+================================================== */
+
+[data-theme="emerald"] {
+
+    color-scheme: light;
+
+    --primary: #123D35;
+    --primary-dark: #092B25;
+    --primary-light: #DDEEE5;
+    --on-primary: #FFFFFF;
+
+    --accent: #28A780;
+    --accent-soft: #DDF4E9;
+    --on-accent: #092B25;
+
+    --background: #EDF5F1;
+    --surface: #FFFFFF;
+    --surface-secondary: #F5FAF7;
+    --surface-hover: #DDEEE5;
+
+    --sidebar: #123D35;
+    --sidebar-text: #A5C6BA;
+    --sidebar-active: #FFFFFF;
+    --sidebar-hover: #21574B;
+    --sidebar-border: #2A574C;
+
+    --text: #173B32;
+    --text-secondary: #55776D;
+    --text-muted: #77968A;
+
+    --border: #D6E8DF;
+    --input-background: #FFFFFF;
+
+    --chart-primary: #28A780;
+    --chart-secondary: #123D35;
+    --chart-tertiary: #9BD1B9;
+    --chart-grid: #DDEAE3;
+
+    --brand-gradient:
+        linear-gradient(
+            145deg,
+            #092B25 0%,
+            #123D35 55%,
+            #237F65 100%
+        );
+
+    --brand-text: #FFFFFF;
+
+    --shadow-sm:
+        0 2px 8px rgba(18, 61, 53, 0.04);
+
+    --shadow:
+        0 4px 20px rgba(18, 61, 53, 0.07);
+
+    --shadow-lg:
+        0 12px 40px rgba(18, 61, 53, 0.14);
+
+}
+
+
+/* ==================================================
+   07. MIDNIGHT PURPLE
+   Dark Purple + Lavender
+================================================== */
+
+[data-theme="purple"] {
+
+    color-scheme: dark;
+
+    --primary: #AE8AF1;
+    --primary-dark: #8D65D8;
+    --primary-light: #403254;
+    --on-primary: #181425;
+
+    --accent: #AE8AF1;
+    --accent-soft: #403254;
+    --on-accent: #181425;
+
+    --background: #181425;
+    --surface: #282139;
+    --surface-secondary: #302741;
+    --surface-hover: #352C4B;
+
+    --sidebar: #100D1C;
+    --sidebar-text: #A49AB7;
+    --sidebar-active: #D9C5FF;
+    --sidebar-hover: #282139;
+    --sidebar-border: #352C4B;
+
+    --text: #F2EBFF;
+    --text-secondary: #B7ACC9;
+    --text-muted: #A49AB7;
+
+    --border: #403650;
+    --input-background: #211B30;
+
+    --chart-primary: #AE8AF1;
+    --chart-secondary: #6D7EE8;
+    --chart-tertiary: #74648F;
+    --chart-grid: #403650;
+
+    --brand-gradient:
+        linear-gradient(
+            145deg,
+            #100D1C 0%,
+            #282139 55%,
+            #49336C 100%
+        );
+
+    --brand-text: #FFFFFF;
+
+    --shadow-sm:
+        0 2px 8px rgba(0, 0, 0, 0.12);
+
+    --shadow:
+        0 4px 20px rgba(0, 0, 0, 0.2);
+
+    --shadow-lg:
+        0 12px 40px rgba(0, 0, 0, 0.35);
+
+}
+
+
+/* ==================================================
+   08. DARK THEME STATUS COLORS
+================================================== */
+
+[data-theme="dark"],
+[data-theme="purple"] {
+
+    --success: #52D6A0;
+    --success-soft: #173D31;
+
+    --warning: #F5C76A;
+    --warning-soft: #44361F;
+
+    --danger: #FF8B96;
+    --danger-soft: #48252F;
+
+    --info: #8CB5FF;
+    --info-soft: #233B60;
+
+    --gold: #F1CB63;
+    --gold-soft: #44361F;
+
+    --platinum: #C1CBD9;
+    --platinum-soft: #354052;
+
+    --diamond: #90BBFF;
+    --diamond-soft: #233B60;
+
+}
+
+
+/* ==================================================
+   09. GLOBAL THEME APPLICATION
+================================================== */
+
+html {
+
+    font-size: calc(16px * var(--font-scale));
+
+    background-color: var(--background);
+
+    color: var(--text);
+
+    accent-color: var(--accent);
+
+}
+
+body {
+
+    font-family: var(--font-family);
+
+    background-color: var(--background);
+
+    color: var(--text);
+
+    transition:
+        background-color var(--transition),
+        color var(--transition);
+
+}
+
+::selection {
+
+    background-color: var(--accent);
+
+    color: var(--on-accent);
+
+}
+
+
+/* ==================================================
+   10. CUSTOM SCROLLBAR
+================================================== */
+
+* {
+
+    scrollbar-width: thin;
+
+    scrollbar-color:
+        var(--text-muted)
+        var(--background);
+
+}
+
+::-webkit-scrollbar {
+
+    width: 8px;
+    height: 8px;
+
+}
+
+::-webkit-scrollbar-track {
+
+    background: var(--background);
+
+}
+
+::-webkit-scrollbar-thumb {
+
+    background: var(--text-muted);
+
+    border-radius: var(--radius-full);
+
+}
+
+::-webkit-scrollbar-thumb:hover {
+
+    background: var(--text-secondary);
+
+}
+
+
+/* ==================================================
+   11. ANIMATION PREFERENCES
+================================================== */
+
+[data-animation="off"] *,
+[data-animation="off"] *::before,
+[data-animation="off"] *::after {
+
+    animation-duration: 0.01ms !important;
+
+    animation-delay: 0ms !important;
+
+    transition-duration: 0.01ms !important;
+
+    scroll-behavior: auto !important;
+
+}
+
+
+/* Respect device accessibility preferences */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+
+        animation-duration: 0.01ms !important;
+
+        animation-delay: 0ms !important;
+
+        transition-duration: 0.01ms !important;
+
+        scroll-behavior: auto !important;
+
+    }
+
+}

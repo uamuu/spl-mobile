@@ -1,0 +1,34 @@
+<main id="login-screen" class="entry hidden">
+  <aside>
+    <div class="wordmark">SPL<span>.</span> <small>Members</small></div>
+    <div class="entry-copy">
+      <h1>รู้จักลูกค้า<br>จากทุกสาขา</h1>
+      <p>ดูยอดขายย้อนหลัง ติดตามการซื้อซ้ำ<br>และวางแผนโปรโมชั่นให้เหมาะกับแต่ละกลุ่ม</p>
+    </div>
+    <svg viewBox="0 0 400 134" fill="none" aria-hidden="true">
+      <path d="M0 16H400M0 58H400M0 100H400" stroke="currentColor" opacity=".16" stroke-dasharray="4 5"/>
+      <path d="M0 110L60 88L122 97L185 55L249 75L318 26L400 40" stroke="#F0C462" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="318" cy="26" r="6" stroke="#F0C462" stroke-width="4" fill="#14243D"/>
+    </svg>
+  </aside>
+  <section class="entry-body">
+    <button type="button" class="icon-button" id="login-theme-button" aria-label="เปลี่ยนธีม"><i data-lucide="palette"></i></button>
+    <form id="login-form">
+      <h2 id="login-heading">เข้าสู่ระบบ</h2>
+      <p id="cloud-note"></p>
+      <label for="username">ชื่อผู้ใช้</label>
+      <div class="entry-field"><i data-lucide="user-round"></i><input id="username" autocomplete="username" autocapitalize="none" maxlength="254" required placeholder="ชื่อผู้ใช้"></div>
+      <label for="password">รหัสผ่าน</label>
+      <div class="entry-field"><i data-lucide="lock-keyhole"></i><input id="password" autocomplete="current-password" type="password" required placeholder="รหัสผ่าน"><button type="button" class="icon-button" id="toggle-password" aria-label="แสดงรหัสผ่าน"><i data-lucide="eye"></i></button></div>
+      <div hidden id="confirm-wrap">
+        <label for="confirm-password">ยืนยันรหัสผ่าน</label>
+        <div class="entry-field"><i data-lucide="lock-keyhole"></i><input type="password" id="confirm-password" autocomplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง"></div>
+      </div>
+      <p id="login-error" role="alert"></p>
+      <button class="primary-button" type="submit" id="login-submit"><span id="login-action">เข้าสู่ระบบ</span><i data-lucide="arrow-right"></i></button>
+      <button type="button" id="setup-action" hidden>สร้างบัญชีในเครื่อง</button>
+      <a href="reader.html">เปิดไฟล์ Excel หรือ CSV โดยไม่บันทึก</a>
+      <a href="?personal=1" id="personal-mode" hidden>เข้าใช้บัญชีในเครื่องนี้</a>
+    </form>
+  </section>
+</main>

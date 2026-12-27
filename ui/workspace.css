@@ -1,0 +1,75 @@
+.sales-title,.sales-tools,.empty-actions,#store-form>div,#store-list>div {
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap
+}
+.sales-title,#store-list>div {justify-content:space-between}
+.sales-title {margin-bottom:20px}
+.sales-title h1 {font-size:1.65rem;font-weight:500;line-height:1.35}
+.sales-title p,#store-help,#sales-empty p {font-size:.92rem;color:var(--text-secondary);margin:4px 0 0}
+.sales-title button,.sales-filters button,.empty-actions button,#store-form button,#store-list button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  border-radius:9px;padding:0 15px;min-height:42px;color:var(--text);font-size:.92rem;
+  font-weight:400;background:none;border:1px solid var(--border)
+}
+#page-dashboard #open-plans,#page-dashboard #open-import {width:auto;margin:0}
+.sales-title svg,.empty-actions svg,.store-link svg {width:17px;height:17px}
+.sales-title .add-store,#page-dashboard #open-import,.empty-actions button,#store-form button[type=submit] {
+  background:var(--primary);color:var(--on-primary);border-color:transparent
+}
+.sales-filters {
+  display:grid;grid-template-columns:minmax(0,240px) minmax(0,200px) auto;
+  align-items:center;gap:10px;padding-bottom:18px
+}
+.sales-filters select,#store-name {
+  min-width:0;width:100%;padding:8px 12px;background:var(--surface);color:var(--text);
+  border:1px solid var(--border);border-radius:9px;height:44px;font:inherit
+}
+.sales-filters .store-link,#store-list button {border:0;color:var(--primary);justify-self:end;padding:0 6px}
+#sales-empty {
+  border:1px solid var(--border);border-radius:14px;background:var(--surface);
+  padding:clamp(24px,5vw,56px);text-align:center
+}
+#sales-empty>svg {width:42px;height:42px;stroke-width:1.4;color:var(--primary);margin:0 auto 12px}
+#sales-empty h2,#new-store h2,#store-sales-heading {font-weight:500;font-size:1.2rem}
+#sales-empty p {max-width:440px;margin:6px auto 20px;text-wrap:balance}
+.empty-actions {justify-content:center;gap:18px}
+.empty-actions a {color:var(--text-secondary);font-size:.9rem;text-decoration:underline;text-underline-offset:4px}
+#page-dashboard.no-sales :is(.kpi-grid,.dashboard-grid,.branch-panel),.no-sales #open-plans {display:none}
+#page-dashboard .kpi-card {border-radius:12px;box-shadow:none;padding:18px}
+#page-dashboard .kpi-card::before,#page-dashboard .kpi-card::after,#page-dashboard .kpi-icon {display:none}
+#page-dashboard .kpi-header {margin:0 0 7px}
+#page-dashboard .kpi-header>span {font-size:.92rem;font-weight:400;color:var(--text-secondary)}
+#page-dashboard .kpi-card h2 {margin:0;letter-spacing:normal;font-size:clamp(1.1rem,2vw,1.55rem)}
+#page-dashboard .panel,.app-page .insight {box-shadow:none;border-radius:12px}
+#store-list {background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 18px;max-height:300px;overflow:auto}
+#store-list>div {min-height:48px;flex-wrap:nowrap;overflow-wrap:anywhere}
+#store-list button {flex-shrink:0}
+#store-list>div+div {border-top:1px solid var(--border)}
+#store-sales-heading {margin:24px 0 10px}
+#store-notice:not(:empty),#branch-status:not(:empty) {margin-bottom:12px;color:var(--primary)}
+#new-store {margin:auto;width:min(425px,92vw);color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px}
+#new-store::backdrop {background:rgba(7,16,28,.62)}
+#store-form label {display:block;margin:18px 0 6px}
+#store-name {background:var(--background);font-size:16px}
+#store-form>div {justify-content:flex-end;margin-top:22px}
+#store-error {color:var(--danger,#dc5547)}
+.sales-title button:hover,.empty-actions button:hover,#store-form button:hover {filter:brightness(.92)}
+.mobile-nav-item.active {background:transparent;color:var(--primary)}
+.mobile-navigation {box-shadow:none}
+@media(max-width:767px){
+  .sales-title {margin-bottom:14px}
+  .sales-title h1 {font-size:1.35rem}
+  .sales-tools {gap:6px}
+  .sales-title button {padding:0 12px}
+  .sales-filters {grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px}
+  .sales-filters select {font-size:16px}
+  #page-dashboard .kpi-card {padding:14px}
+  #page-dashboard .kpi-grid {gap:10px}
+  .app-page .page-heading h1 {font-weight:500}
+}
+@media(max-width:540px){
+  .sales-filters {grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding-bottom:6px;row-gap:0}
+  .sales-filters .store-link {grid-column:1/-1}
+  #page-dashboard #open-plans {display:none}
+  .empty-actions {flex-direction:column;gap:12px}
+  #page-dashboard .kpi-header>span {font-size:.82rem}
+}

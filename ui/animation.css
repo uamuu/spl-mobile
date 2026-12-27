@@ -1,0 +1,1794 @@
+
+/* ==================================================
+   SPL MEMBERS — CUSTOMER ANALYTICS
+   MOTION & ANIMATION SYSTEM
+   File: css/animation.css
+   Version: 1.0
+================================================== */
+
+
+/* ==================================================
+   01. ANIMATION DESIGN TOKENS
+================================================== */
+
+:root {
+
+    --motion-fast: 150ms;
+    --motion-normal: 280ms;
+    --motion-medium: 450ms;
+    --motion-slow: 650ms;
+
+    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+    --splash-duration: 3200ms;
+
+}
+
+
+/* ==================================================
+   02. BASIC KEYFRAMES
+================================================== */
+
+@keyframes fadeIn {
+
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+
+}
+
+
+@keyframes fadeOut {
+
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+    }
+
+}
+
+
+@keyframes fadeInUp {
+
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+}
+
+
+@keyframes fadeInDown {
+
+    from {
+        opacity: 0;
+        transform: translateY(-12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+}
+
+
+@keyframes fadeInLeft {
+
+    from {
+        opacity: 0;
+        transform: translateX(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+}
+
+
+@keyframes fadeInRight {
+
+    from {
+        opacity: 0;
+        transform: translateX(20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+}
+
+
+@keyframes scaleIn {
+
+    from {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+}
+
+
+@keyframes spin {
+
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+
+}
+
+
+@keyframes pulse {
+
+    0%, 100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.55;
+    }
+
+}
+
+
+@keyframes shake {
+
+    0%, 100% {
+        transform: translateX(0);
+    }
+
+    20%, 60% {
+        transform: translateX(-6px);
+    }
+
+    40%, 80% {
+        transform: translateX(6px);
+    }
+
+}
+
+
+/* ==================================================
+   03. SPLASH SCREEN ANIMATION
+================================================== */
+
+@keyframes splashBall {
+
+    0% {
+
+        opacity: 0;
+
+        transform:
+            translate(-50%, -50%)
+            scale(0.15);
+
+    }
+
+    12% {
+
+        opacity: 1;
+
+        transform:
+            translate(-50%, -50%)
+            scale(0.5);
+
+    }
+
+    35% {
+
+        opacity: 1;
+
+        transform:
+            translate(-50%, -50%)
+            scale(4.5);
+
+    }
+
+    55% {
+
+        opacity: 0.8;
+
+        transform:
+            translate(-50%, -50%)
+            scale(6);
+
+    }
+
+    75%, 100% {
+
+        opacity: 0;
+
+        transform:
+            translate(-50%, -50%)
+            scale(9);
+
+    }
+
+}
+
+
+@keyframes splashLogoReveal {
+
+    0% {
+
+        opacity: 0;
+
+        transform:
+            translateY(12px)
+            scale(0.88);
+
+        filter: blur(6px);
+
+    }
+
+    100% {
+
+        opacity: 1;
+
+        transform:
+            translateY(0)
+            scale(1);
+
+        filter: blur(0);
+
+    }
+
+}
+
+
+@keyframes splashProgress {
+
+    0% {
+        width: 0%;
+    }
+
+    25% {
+        width: 20%;
+    }
+
+    50% {
+        width: 55%;
+    }
+
+    80% {
+        width: 85%;
+    }
+
+    100% {
+        width: 100%;
+    }
+
+}
+
+
+@keyframes splashExit {
+
+    from {
+
+        opacity: 1;
+
+        transform: scale(1);
+
+    }
+
+    to {
+
+        opacity: 0;
+
+        transform: scale(1.03);
+
+    }
+
+}
+
+
+.splash-screen {
+
+    overflow: hidden;
+
+}
+
+.splash-ball {
+
+    top: 44px;
+
+    left: 50%;
+
+    animation:
+        splashBall
+        1800ms
+        var(--ease-standard)
+        both;
+
+}
+
+.splash-logo {
+
+    opacity: 0;
+
+    animation:
+        splashLogoReveal
+        800ms
+        var(--ease-out)
+        1250ms
+        both;
+
+}
+
+.splash-progress {
+
+    opacity: 0;
+
+    animation:
+        fadeIn
+        400ms
+        ease
+        1600ms
+        both;
+
+}
+
+.splash-progress span {
+
+    animation:
+        splashProgress
+        1500ms
+        var(--ease-standard)
+        1700ms
+        both;
+
+}
+
+.splash-caption {
+
+    opacity: 0;
+
+    animation:
+        fadeInUp
+        500ms
+        var(--ease-out)
+        1900ms
+        both;
+
+}
+
+.splash-screen.is-exiting {
+
+    pointer-events: none;
+
+    animation:
+        splashExit
+        450ms
+        var(--ease-in)
+        both;
+
+}
+
+
+/* ==================================================
+   04. LOGIN SCREEN ANIMATION
+================================================== */
+
+.login-screen:not(.hidden) {
+
+    animation:
+        fadeIn
+        350ms
+        var(--ease-standard)
+        both;
+
+}
+
+.login-screen:not(.hidden) .brand-top {
+
+    animation:
+        fadeInDown
+        550ms
+        var(--ease-out)
+        80ms
+        both;
+
+}
+
+.login-screen:not(.hidden) .brand-eyebrow {
+
+    animation:
+        fadeInUp
+        500ms
+        var(--ease-out)
+        150ms
+        both;
+
+}
+
+.login-screen:not(.hidden) .brand-main h1 {
+
+    animation:
+        fadeInUp
+        650ms
+        var(--ease-out)
+        230ms
+        both;
+
+}
+
+.login-screen:not(.hidden) .brand-main > p {
+
+    animation:
+        fadeInUp
+        550ms
+        var(--ease-out)
+        320ms
+        both;
+
+}
+
+.login-screen:not(.hidden) .brand-features {
+
+    animation:
+        fadeInUp
+        550ms
+        var(--ease-out)
+        400ms
+        both;
+
+}
+
+.login-screen:not(.hidden) .brand-footer {
+
+    animation:
+        fadeIn
+        500ms
+        ease
+        500ms
+        both;
+
+}
+
+.login-screen:not(.hidden) .login-card {
+
+    animation:
+        fadeInUp
+        600ms
+        var(--ease-out)
+        150ms
+        both;
+
+}
+
+.login-screen:not(.hidden) .login-topbar {
+
+    animation:
+        fadeInDown
+        400ms
+        var(--ease-out)
+        200ms
+        both;
+
+}
+
+
+/* ==================================================
+   05. LOGIN ERROR & LOADING
+================================================== */
+
+.error-message:not(:empty) {
+
+    animation:
+        fadeInUp
+        220ms
+        var(--ease-out)
+        both;
+
+}
+
+.input-wrapper.is-invalid {
+
+    border-color: var(--danger);
+
+    animation:
+        shake
+        350ms
+        ease
+        both;
+
+}
+
+.login-button.is-loading {
+
+    position: relative;
+
+    pointer-events: none;
+
+    opacity: 0.85;
+
+}
+
+.login-button.is-loading svg {
+
+    display: none;
+
+}
+
+.login-button.is-loading::after {
+
+    content: "";
+
+    width: 18px;
+
+    height: 18px;
+
+    margin-left: auto;
+
+    border: 2px solid currentColor;
+
+    border-right-color: transparent;
+
+    border-radius: 50%;
+
+    animation:
+        spin
+        700ms
+        linear
+        infinite;
+
+}
+
+
+/* ==================================================
+   06. APPLICATION ENTRY
+================================================== */
+
+.app-screen:not(.hidden) {
+
+    animation:
+        fadeIn
+        350ms
+        var(--ease-out)
+        both;
+
+}
+
+.app-screen:not(.hidden) .topbar {
+
+    animation:
+        fadeInDown
+        400ms
+        var(--ease-out)
+        both;
+
+}
+
+
+/* ==================================================
+   07. PAGE TRANSITIONS
+================================================== */
+
+.app-page.active:not(.hidden) {
+
+    animation:
+        fadeIn
+        280ms
+        var(--ease-out)
+        both;
+
+}
+
+.app-page.active:not(.hidden) .page-heading {
+
+    animation:
+        fadeInUp
+        400ms
+        var(--ease-out)
+        both;
+
+}
+
+.app-page.is-entering {
+
+    animation:
+        fadeInUp
+        350ms
+        var(--ease-out)
+        both;
+
+}
+
+.app-page.is-leaving {
+
+    pointer-events: none;
+
+    animation:
+        fadeOut
+        180ms
+        ease
+        both;
+
+}
+
+
+/* ==================================================
+   08. DASHBOARD KPI ANIMATION
+================================================== */
+
+.app-page.active:not(.hidden) .kpi-card {
+
+    animation:
+        fadeInUp
+        450ms
+        var(--ease-out)
+        both;
+
+}
+
+.kpi-card:nth-child(1) {
+
+    animation-delay: 60ms !important;
+
+}
+
+.kpi-card:nth-child(2) {
+
+    animation-delay: 120ms !important;
+
+}
+
+.kpi-card:nth-child(3) {
+
+    animation-delay: 180ms !important;
+
+}
+
+.kpi-card:nth-child(4) {
+
+    animation-delay: 240ms !important;
+
+}
+
+.kpi-icon {
+
+    transition:
+        transform
+        var(--motion-normal)
+        var(--ease-spring),
+
+        background-color
+        var(--motion-normal)
+        var(--ease-standard),
+
+        color
+        var(--motion-normal)
+        var(--ease-standard);
+
+}
+
+@media (hover: hover) {
+
+    .kpi-card:hover .kpi-icon {
+
+        transform:
+            scale(1.08)
+            rotate(-4deg);
+
+    }
+
+}
+
+
+/* ==================================================
+   09. CHART & PANEL ANIMATION
+================================================== */
+
+.app-page.active:not(.hidden) .dashboard-grid {
+
+    animation:
+        fadeInUp
+        500ms
+        var(--ease-out)
+        250ms
+        both;
+
+}
+
+.app-page.active:not(.hidden) .branch-panel {
+
+    animation:
+        fadeInUp
+        500ms
+        var(--ease-out)
+        330ms
+        both;
+
+}
+
+.chart-container canvas {
+
+    animation:
+        fadeIn
+        500ms
+        var(--ease-standard)
+        both;
+
+}
+
+.panel.is-entering {
+
+    animation:
+        fadeInUp
+        400ms
+        var(--ease-out)
+        both;
+
+}
+
+
+/* ==================================================
+   10. BUTTON INTERACTIONS
+================================================== */
+
+.primary-button,
+.secondary-button,
+.icon-button,
+.text-button,
+.header-avatar,
+.password-toggle {
+
+    transition:
+        transform
+        var(--motion-fast)
+        var(--ease-standard),
+
+        background-color
+        var(--motion-normal)
+        var(--ease-standard),
+
+        color
+        var(--motion-normal)
+        var(--ease-standard),
+
+        border-color
+        var(--motion-normal)
+        var(--ease-standard),
+
+        box-shadow
+        var(--motion-normal)
+        var(--ease-standard);
+
+}
+
+.primary-button:active,
+.secondary-button:active {
+
+    transform: scale(0.97);
+
+}
+
+.icon-button:active,
+.header-avatar:active,
+.password-toggle:active {
+
+    transform: scale(0.92);
+
+}
+
+@media (hover: hover) {
+
+    .primary-button:hover svg {
+
+        transform: translateX(2px);
+
+    }
+
+}
+
+.primary-button svg,
+.secondary-button svg {
+
+    transition:
+        transform
+        var(--motion-normal)
+        var(--ease-out);
+
+}
+
+
+/* ==================================================
+   11. NAVIGATION ANIMATION
+================================================== */
+
+.nav-item {
+
+    transition:
+        background-color
+        var(--motion-normal)
+        var(--ease-standard),
+
+        color
+        var(--motion-normal)
+        var(--ease-standard),
+
+        transform
+        var(--motion-fast)
+        var(--ease-standard);
+
+}
+
+.nav-item:active {
+
+    transform: scale(0.98);
+
+}
+
+.nav-item.active::before {
+
+    animation:
+        scaleIn
+        250ms
+        var(--ease-out)
+        both;
+
+}
+
+.nav-item svg {
+
+    transition:
+        color
+        var(--motion-normal)
+        var(--ease-standard),
+
+        transform
+        var(--motion-normal)
+        var(--ease-out);
+
+}
+
+@media (hover: hover) {
+
+    .nav-item:hover svg {
+
+        transform: translateX(2px);
+
+    }
+
+}
+
+.sidebar {
+
+    transition:
+        width
+        300ms
+        var(--ease-standard),
+
+        transform
+        320ms
+        var(--ease-out),
+
+        background-color
+        280ms
+        var(--ease-standard),
+
+        visibility
+        320ms;
+
+}
+
+.workspace {
+
+    transition:
+        margin-left
+        300ms
+        var(--ease-standard);
+
+}
+
+.sidebar-overlay:not(.hidden) {
+
+    animation:
+        fadeIn
+        250ms
+        ease
+        both;
+
+}
+
+
+/* ==================================================
+   12. MOBILE NAVIGATION
+================================================== */
+
+.mobile-nav-item {
+
+    transition:
+        background-color
+        var(--motion-normal)
+        var(--ease-standard),
+
+        color
+        var(--motion-normal)
+        var(--ease-standard),
+
+        transform
+        var(--motion-fast)
+        var(--ease-standard);
+
+}
+
+.mobile-nav-item:active {
+
+    transform: scale(0.94);
+
+}
+
+.mobile-nav-item.active svg {
+
+    animation:
+        navIconPop
+        300ms
+        var(--ease-spring)
+        both;
+
+}
+
+@keyframes navIconPop {
+
+    0% {
+        transform: scale(0.85);
+    }
+
+    60% {
+        transform: scale(1.12);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+
+}
+
+
+/* ==================================================
+   13. THEME TRANSITION
+================================================== */
+
+html.theme-changing body,
+html.theme-changing .sidebar,
+html.theme-changing .workspace,
+html.theme-changing .topbar,
+html.theme-changing .panel,
+html.theme-changing .kpi-card,
+html.theme-changing .theme-card,
+html.theme-changing .mobile-navigation,
+html.theme-changing .login-brand-panel,
+html.theme-changing .login-form-panel,
+html.theme-changing .input-wrapper,
+html.theme-changing .data-table,
+html.theme-changing .data-table th,
+html.theme-changing .data-table td,
+html.theme-changing button,
+html.theme-changing input,
+html.theme-changing select,
+html.theme-changing dialog {
+
+    transition:
+        background-color
+        350ms
+        var(--ease-standard),
+
+        color
+        350ms
+        var(--ease-standard),
+
+        border-color
+        350ms
+        var(--ease-standard),
+
+        box-shadow
+        350ms
+        var(--ease-standard);
+
+}
+
+.theme-card {
+
+    transition:
+        transform
+        250ms
+        var(--ease-out),
+
+        border-color
+        250ms
+        ease,
+
+        box-shadow
+        250ms
+        ease;
+
+}
+
+.theme-card:active {
+
+    transform: scale(0.97);
+
+}
+
+.theme-check {
+
+    animation:
+        scaleIn
+        250ms
+        var(--ease-spring)
+        both;
+
+}
+
+
+/* ==================================================
+   14. MODAL ANIMATION
+================================================== */
+
+@keyframes modalEnter {
+
+    from {
+
+        opacity: 0;
+
+        transform:
+            translateY(18px)
+            scale(0.96);
+
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform:
+            translateY(0)
+            scale(1);
+
+    }
+
+}
+
+@keyframes modalExit {
+
+    from {
+
+        opacity: 1;
+
+        transform: scale(1);
+
+    }
+
+    to {
+
+        opacity: 0;
+
+        transform: scale(0.97);
+
+    }
+
+}
+
+dialog[open] {
+
+    animation:
+        modalEnter
+        300ms
+        var(--ease-out)
+        both;
+
+}
+
+dialog[open]::backdrop {
+
+    animation:
+        fadeIn
+        250ms
+        ease
+        both;
+
+}
+
+dialog.is-closing {
+
+    animation:
+        modalExit
+        200ms
+        var(--ease-in)
+        both;
+
+}
+
+
+/* ==================================================
+   15. TOAST NOTIFICATIONS
+================================================== */
+
+@keyframes toastEnter {
+
+    from {
+
+        opacity: 0;
+
+        transform:
+            translateX(24px)
+            scale(0.97);
+
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform:
+            translateX(0)
+            scale(1);
+
+    }
+
+}
+
+@keyframes toastExit {
+
+    from {
+
+        opacity: 1;
+
+        transform: translateX(0);
+
+    }
+
+    to {
+
+        opacity: 0;
+
+        transform: translateX(24px);
+
+    }
+
+}
+
+.toast {
+
+    animation:
+        toastEnter
+        350ms
+        var(--ease-out)
+        both;
+
+}
+
+.toast.is-removing {
+
+    pointer-events: none;
+
+    animation:
+        toastExit
+        220ms
+        var(--ease-in)
+        both;
+
+}
+
+
+/* ==================================================
+   16. DATA TABLE ANIMATION
+================================================== */
+
+.data-table tbody tr {
+
+    transition:
+        background-color
+        var(--motion-fast)
+        ease;
+
+}
+
+.data-table tbody.is-loading {
+
+    opacity: 0.5;
+
+    pointer-events: none;
+
+}
+
+.data-table tbody.is-updated {
+
+    animation:
+        fadeIn
+        250ms
+        ease
+        both;
+
+}
+
+@keyframes rowHighlight {
+
+    0% {
+
+        background-color: var(--success-soft);
+
+    }
+
+    100% {
+
+        background-color: transparent;
+
+    }
+
+}
+
+.data-table tr.is-new {
+
+    animation:
+        rowHighlight
+        1500ms
+        ease
+        both;
+
+}
+
+
+/* ==================================================
+   17. FILE UPLOAD ANIMATION
+================================================== */
+
+.upload-area {
+
+    transition:
+        background-color
+        var(--motion-normal)
+        ease,
+
+        border-color
+        var(--motion-normal)
+        ease,
+
+        transform
+        var(--motion-normal)
+        var(--ease-out);
+
+}
+
+.upload-area > svg {
+
+    transition:
+        transform
+        300ms
+        var(--ease-spring);
+
+}
+
+@media (hover: hover) {
+
+    .upload-area:hover > svg {
+
+        transform: translateY(-5px);
+
+    }
+
+}
+
+.upload-area.dragover {
+
+    transform: scale(1.01);
+
+}
+
+.upload-area.is-processing {
+
+    pointer-events: none;
+
+}
+
+.upload-area.is-processing > svg {
+
+    animation:
+        pulse
+        1000ms
+        ease
+        infinite;
+
+}
+
+#import-preview:not(:empty) {
+
+    animation:
+        fadeInUp
+        400ms
+        var(--ease-out)
+        both;
+
+}
+
+
+/* ==================================================
+   18. LOADING & SKELETON
+================================================== */
+
+.loading-spinner {
+
+    animation:
+        spin
+        750ms
+        linear
+        infinite;
+
+}
+
+@keyframes skeletonShimmer {
+
+    from {
+
+        background-position: 200% 0;
+
+    }
+
+    to {
+
+        background-position: -200% 0;
+
+    }
+
+}
+
+.skeleton {
+
+    min-height: 16px;
+
+    background:
+        linear-gradient(
+            90deg,
+            var(--surface-hover) 25%,
+            var(--surface-secondary) 50%,
+            var(--surface-hover) 75%
+        );
+
+    background-size: 200% 100%;
+
+    animation:
+        skeletonShimmer
+        1500ms
+        linear
+        infinite;
+
+}
+
+.skeleton-text {
+
+    height: 14px;
+
+    margin-bottom: 10px;
+
+    border-radius: 6px;
+
+}
+
+.skeleton-title {
+
+    width: 60%;
+
+    height: 28px;
+
+    margin-bottom: 16px;
+
+}
+
+.skeleton-card {
+
+    min-height: 140px;
+
+    border-radius: var(--radius-lg);
+
+}
+
+
+/* ==================================================
+   19. SUCCESS ANIMATION
+================================================== */
+
+@keyframes successPop {
+
+    0% {
+
+        opacity: 0;
+
+        transform: scale(0.6);
+
+    }
+
+    65% {
+
+        opacity: 1;
+
+        transform: scale(1.12);
+
+    }
+
+    100% {
+
+        opacity: 1;
+
+        transform: scale(1);
+
+    }
+
+}
+
+.success-icon {
+
+    animation:
+        successPop
+        450ms
+        var(--ease-spring)
+        both;
+
+}
+
+
+/* ==================================================
+   20. UTILITY ANIMATION CLASSES
+================================================== */
+
+.animate-fade-in {
+
+    animation:
+        fadeIn
+        300ms
+        ease
+        both;
+
+}
+
+.animate-fade-up {
+
+    animation:
+        fadeInUp
+        400ms
+        var(--ease-out)
+        both;
+
+}
+
+.animate-fade-down {
+
+    animation:
+        fadeInDown
+        400ms
+        var(--ease-out)
+        both;
+
+}
+
+.animate-fade-left {
+
+    animation:
+        fadeInLeft
+        400ms
+        var(--ease-out)
+        both;
+
+}
+
+.animate-fade-right {
+
+    animation:
+        fadeInRight
+        400ms
+        var(--ease-out)
+        both;
+
+}
+
+.animate-scale-in {
+
+    animation:
+        scaleIn
+        300ms
+        var(--ease-out)
+        both;
+
+}
+
+.animate-shake {
+
+    animation:
+        shake
+        350ms
+        ease
+        both;
+
+}
+
+.animate-spin {
+
+    animation:
+        spin
+        750ms
+        linear
+        infinite;
+
+}
+
+.animate-pulse {
+
+    animation:
+        pulse
+        1200ms
+        ease
+        infinite;
+
+}
+
+.delay-100 {
+    animation-delay: 100ms;
+}
+
+.delay-200 {
+    animation-delay: 200ms;
+}
+
+.delay-300 {
+    animation-delay: 300ms;
+}
+
+.delay-400 {
+    animation-delay: 400ms;
+}
+
+.delay-500 {
+    animation-delay: 500ms;
+}
+
+
+/* ==================================================
+   21. MOBILE PERFORMANCE OPTIMIZATION
+================================================== */
+
+@media (max-width: 767px) {
+
+    :root {
+
+        --motion-normal: 220ms;
+
+        --motion-medium: 350ms;
+
+        --motion-slow: 450ms;
+
+    }
+
+    @keyframes mobileToastEnter {
+
+        from {
+
+            opacity: 0;
+
+            transform: translateY(18px);
+
+        }
+
+        to {
+
+            opacity: 1;
+
+            transform: translateY(0);
+
+        }
+
+    }
+
+    @keyframes mobileToastExit {
+
+        from {
+
+            opacity: 1;
+
+            transform: translateY(0);
+
+        }
+
+        to {
+
+            opacity: 0;
+
+            transform: translateY(18px);
+
+        }
+
+    }
+
+    .toast {
+
+        animation:
+            mobileToastEnter
+            280ms
+            var(--ease-out)
+            both;
+
+    }
+
+    .toast.is-removing {
+
+        animation:
+            mobileToastExit
+            200ms
+            var(--ease-in)
+            both;
+
+    }
+
+    .app-page.active:not(.hidden) .kpi-card {
+
+        animation-duration: 350ms;
+
+    }
+
+    .app-page.active:not(.hidden) .dashboard-grid {
+
+        animation-duration: 350ms;
+
+    }
+
+    .app-page.active:not(.hidden) .branch-panel {
+
+        animation-duration: 350ms;
+
+    }
+
+}
+
+
+/* ==================================================
+   22. DISABLE ANIMATIONS
+   Controlled by Theme Settings
+================================================== */
+
+html[data-animation="off"] *,
+html[data-animation="off"] *::before,
+html[data-animation="off"] *::after {
+
+    animation-duration: 0.01ms !important;
+
+    animation-delay: 0ms !important;
+
+    animation-iteration-count: 1 !important;
+
+    transition-duration: 0.01ms !important;
+
+    transition-delay: 0ms !important;
+
+    scroll-behavior: auto !important;
+
+}
+
+html[data-animation="off"] .splash-ball {
+
+    display: none;
+
+}
+
+html[data-animation="off"] .splash-logo,
+html[data-animation="off"] .splash-caption,
+html[data-animation="off"] .splash-progress {
+
+    opacity: 1;
+
+    transform: none;
+
+    filter: none;
+
+}
+
+html[data-animation="off"] .splash-progress span {
+
+    width: 100%;
+
+}
+
+
+/* ==================================================
+   23. ACCESSIBILITY
+================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+
+        animation-duration: 0.01ms !important;
+
+        animation-delay: 0ms !important;
+
+        animation-iteration-count: 1 !important;
+
+        transition-duration: 0.01ms !important;
+
+        transition-delay: 0ms !important;
+
+        scroll-behavior: auto !important;
+
+    }
+
+    .splash-ball {
+
+        display: none;
+
+    }
+
+    .splash-logo,
+    .splash-progress,
+    .splash-caption {
+
+        opacity: 1;
+
+        transform: none;
+
+        filter: none;
+
+    }
+
+    .splash-progress span {
+
+        width: 100%;
+
+    }
+
+}
+
+
+/* ==================================================
+   24. PRINT OPTIMIZATION
+================================================== */
+
+@media print {
+
+    *,
+    *::before,
+    *::after {
+
+        animation: none !important;
+
+        transition: none !important;
+
+        opacity: 1 !important;
+
+        transform: none !important;
+
+    }
+
+}
+
+
+/* ==================================================
+   END OF ANIMATION.CSS
+================================================== */

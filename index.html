@@ -1,60 +1,813 @@
-<!doctype html>
-<html lang="th">
+﻿
+<!DOCTYPE html>
+<html lang="th" data-theme="enterprise">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#102c36">
-<meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'">
-<title>SPL Members · ยอดขาย</title>
-<link rel="manifest" href="app.webmanifest">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" href="icon.png">
-<link rel="stylesheet" href="mobile.css">
-<script defer src="dashboard.js"></script>
-</head>
-<body>
-<header><div><strong>SPL<b>.</b></strong> Members <span>รายงานยอดขาย</span></div></header>
-<main>
-<section id="start">
-  <div class="intro">
-    <h1>ดูยอดขายรายสาขา</h1>
-    <p>เลือกไฟล์จากโทรศัพท์เพื่อดูยอดขาย จำนวนลูกค้า และสินค้าขายดี</p>
-    <button id="choose">เลือกไฟล์ Excel หรือ CSV</button>
-    <button id="sample" class="plain">ลองดูตัวอย่าง →</button>
-  </div>
-  <h2>ใช้ไฟล์แบบไหนได้บ้าง</h2>
-  <p>ไฟล์ .xlsx ชีตแรก หรือ CSV แบบ UTF-8 ที่มีหัวตาราง 6 ช่อง</p>
-  <dl>
-    <dt>ไอดีลูกค้า</dt><dd>00021</dd><dt>ประเภทลูกค้า</dt><dd>สมาชิก</dd>
-    <dt>ช่วงที่ซื้อ</dt><dd>27/12/2569 14:30</dd><dt>สินค้าที่ซื้อ</dt><dd>รองเท้าวิ่ง</dd>
-    <dt>ราคา</dt><dd>1,590.00</dd><dt>สาขา</dt><dd>สยาม</dd>
-  </dl>
-  <p>ใช้รายงาน CSV จากเมนูรายงานใน SPL Members ได้ด้วย</p>
-  <button class="link" id="template">ดาวน์โหลดแม่แบบ Excel</button>
-</section>
-<input hidden id="file" type="file" accept=".csv,.xlsx">
-<p id="notice" role="status"></p>
-<section hidden id="report">
-  <div class="row"><h1>ยอดขาย</h1><button class="link" id="close">ปิดรายงาน</button></div>
-  <p id="source"></p>
-  <div class="row filters">
-    <select id="branch" aria-label="สาขา"></select>
-    <select id="period" aria-label="ช่วงเวลา"></select>
-  </div>
-  <div class="total">
-    <span>ยอดขายรวม</span><strong id="amount"></strong>
-    <div class="row"><div><span id="people-label">ลูกค้า</span><b id="people"></b></div><div><span>รายการซื้อ</span><b id="orders"></b></div></div>
-  </div>
-  <p id="period-note"></p>
-  <h2>ยอดขายตามสาขา</h2><div id="ranking"></div>
-  <section id="details">
-    <h2>สินค้าขายดีตามยอดขาย</h2><div id="products"></div>
-    <h2>ลูกค้าแต่ละประเภท</h2><div id="tiers"></div>
-    <h2>การซื้อซ้ำ</h2><p id="repeat"></p>
+
+    <!-- BASIC CONFIGURATION -->
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+    <meta name="theme-color" content="#14223C">
+
+    <meta name="description"
+          content="SPL Members Customer Analytics System">
+
+
+    <meta name="robots" content="noindex">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
+    <title>SPL Members</title>
+    <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+    <link rel="manifest" href="app.webmanifest">
+    <link rel="stylesheet" href="ui/fonts.css">
+    <link rel="stylesheet" href="ui/themes.css">
+    <link rel="stylesheet" href="ui/style.css">
+    <link rel="stylesheet" href="ui/responsive.css">
+    <link rel="stylesheet" href="ui/animation.css">
+    <link rel="stylesheet" href="ui/insights.css">
+    <link rel="stylesheet" href="ui/mobile.css">
+    <link rel="stylesheet" href="ui/workspace.css">
+    <link rel="stylesheet" href="signin.css">
+    <script src="ui/theme.js"></script>
+</head><body>
+<main id="login-screen" class="entry hidden">
+  <aside>
+    <div class="wordmark">SPL<span>.</span> <small>Members</small></div>
+    <div class="entry-copy">
+      <h1>รู้จักลูกค้า<br>จากทุกสาขา</h1>
+      <p>ดูยอดขายย้อนหลัง ติดตามการซื้อซ้ำ<br>และวางแผนโปรโมชั่นให้เหมาะกับแต่ละกลุ่ม</p>
+    </div>
+    <svg viewBox="0 0 400 134" fill="none" aria-hidden="true">
+      <path d="M0 16H400M0 58H400M0 100H400" stroke="currentColor" opacity=".16" stroke-dasharray="4 5"/>
+      <path d="M0 110L60 88L122 97L185 55L249 75L318 26L400 40" stroke="#F0C462" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="318" cy="26" r="6" stroke="#F0C462" stroke-width="4" fill="#14243D"/>
+    </svg>
+  </aside>
+  <section class="entry-body">
+    <button type="button" class="icon-button" id="login-theme-button" aria-label="เปลี่ยนธีม"><i data-lucide="palette"></i></button>
+    <form id="login-form">
+      <h2 id="login-heading">เข้าสู่ระบบ</h2>
+      <p id="cloud-note"></p>
+      <label for="username">ชื่อผู้ใช้</label>
+      <div class="entry-field"><i data-lucide="user-round"></i><input id="username" autocomplete="username" autocapitalize="none" maxlength="254" required placeholder="ชื่อผู้ใช้"></div>
+      <label for="password">รหัสผ่าน</label>
+      <div class="entry-field"><i data-lucide="lock-keyhole"></i><input id="password" autocomplete="current-password" type="password" required placeholder="รหัสผ่าน"><button type="button" class="icon-button" id="toggle-password" aria-label="แสดงรหัสผ่าน"><i data-lucide="eye"></i></button></div>
+      <div hidden id="confirm-wrap">
+        <label for="confirm-password">ยืนยันรหัสผ่าน</label>
+        <div class="entry-field"><i data-lucide="lock-keyhole"></i><input type="password" id="confirm-password" autocomplete="new-password" placeholder="กรอกรหัสผ่านอีกครั้ง"></div>
+      </div>
+      <p id="login-error" role="alert"></p>
+      <button class="primary-button" type="submit" id="login-submit"><span id="login-action">เข้าสู่ระบบ</span><i data-lucide="arrow-right"></i></button>
+      <button type="button" id="setup-action" hidden>สร้างบัญชีในเครื่อง</button>
+      <a href="reader.html">เปิดไฟล์ Excel หรือ CSV โดยไม่บันทึก</a>
+      <a href="?personal=1" id="personal-mode" hidden>เข้าใช้บัญชีในเครื่องนี้</a>
+    </form>
   </section>
-  <button id="replace">เลือกไฟล์อื่น</button>
-</section>
-<footer>ข้อมูลอยู่ในหน้านี้จนกว่าจะปิดหรือโหลดใหม่ ไม่มีการอัปโหลดหรือซิงก์ข้ามอุปกรณ์</footer>
 </main>
+
+<div id="app-screen"
+         class="app-screen hidden">
+
+
+        <!-- SIDEBAR OVERLAY -->
+
+        <div id="sidebar-overlay"
+             class="sidebar-overlay hidden">
+        </div>
+
+
+        <!-- =================================
+             DESKTOP SIDEBAR
+        ================================== -->
+
+        <aside id="sidebar" class="sidebar">
+
+            <div class="sidebar-brand">
+
+                <div class="sidebar-logo">
+                    SPL<span>.</span>
+                </div>
+
+                <div class="sidebar-brand-text">
+
+                    <strong>SPL Members</strong>
+
+                    <small>MEMBER INTELLIGENCE</small>
+
+                </div>
+
+            </div>
+
+
+            <nav class="sidebar-navigation"
+                 aria-label="เมนูหลัก">
+
+
+                <!-- WORKSPACE -->
+
+                <div class="nav-section-label">
+                    WORKSPACE
+                </div>
+
+                <button class="nav-item active"
+                        data-page="dashboard">
+
+                    <i data-lucide="layout-dashboard"></i>
+
+                    <span>ภาพรวมระบบ</span>
+
+                </button>
+
+                <button class="nav-item"
+                        data-page="customers">
+
+                    <i data-lucide="users"></i>
+
+                    <span>ข้อมูลลูกค้า</span>
+
+                </button>
+
+
+                <!-- ANALYTICS -->
+
+                <div class="nav-section-label">
+                    ANALYTICS
+                </div>
+
+                <button class="nav-item"
+                        data-page="behavior">
+
+                    <i data-lucide="chart-no-axes-combined"></i>
+
+                    <span>พฤติกรรมลูกค้า</span>
+
+                </button>
+
+                <button class="nav-item"
+                        data-page="segmentation">
+
+                    <i data-lucide="chart-pie"></i>
+
+                    <span>การแบ่งกลุ่มลูกค้า</span>
+
+                </button>
+
+                <button class="nav-item"
+                        data-page="promotions">
+
+                    <i data-lucide="target"></i>
+
+                    <span>วิเคราะห์โปรโมชั่น</span>
+
+                </button>
+
+                <button class="nav-item"
+                        data-page="branches">
+
+                    <i data-lucide="store"></i>
+
+                    <span>จัดการสาขา</span>
+
+                </button>
+
+
+                <!-- MANAGEMENT -->
+
+                <div class="nav-section-label">
+                    MANAGEMENT
+                </div>
+
+                
+
+                <button class="nav-item" data-page="import">
+                    <i data-lucide="file-up"></i><span>นำเข้าข้อมูลซื้อ</span>
+                </button>
+                <button class="nav-item"
+                        data-page="reports">
+
+                    <i data-lucide="file-chart-column"></i>
+
+                    <span>รายงาน</span>
+
+                </button>
+
+                <button class="nav-item"
+                        data-page="settings">
+
+                    <i data-lucide="settings"></i>
+
+                    <span>ตั้งค่าระบบ</span>
+
+                </button>
+
+            </nav>
+
+
+            <!-- SIDEBAR PROFILE -->
+
+            <div class="sidebar-profile">
+
+                <div class="user-avatar"
+                     id="user-avatar">
+                    A
+                </div>
+
+                <div class="user-details">
+
+                    <strong id="profile-name">
+                        Administrator
+                    </strong>
+
+                    <small id="profile-role">
+                        Admin
+                    </small>
+
+                </div>
+
+                <button type="button"
+                        id="logout-button"
+                        class="icon-button"
+                        aria-label="ออกจากระบบ">
+
+                    <i data-lucide="log-out"></i>
+
+                </button>
+
+            </div>
+
+        </aside>
+
+
+        <!-- =================================
+             MAIN WORKSPACE
+        ================================== -->
+
+        <div class="workspace">
+
+
+            <!-- TOP HEADER -->
+
+            <header class="topbar">
+
+                <div class="topbar-left">
+
+                    <button type="button"
+                            id="sidebar-toggle"
+                            class="icon-button"
+                            aria-label="เปิดหรือปิดเมนู">
+
+                        <i data-lucide="panel-left"></i>
+
+                    </button>
+
+                    <div class="breadcrumb">
+
+                        <span>Workspace</span>
+
+                        <i data-lucide="chevron-right"></i>
+
+                        <strong id="breadcrumb-current">
+                            ภาพรวมระบบ
+                        </strong>
+
+                    </div>
+
+                </div>
+
+                <div class="topbar-right"><small id="account-mode"></small>
+
+                    <button type="button"
+                            id="quick-theme-button"
+                            class="icon-button"
+                            aria-label="เปลี่ยนธีม">
+
+                        <i data-lucide="palette"></i>
+
+                    </button>
+
+                    
+
+                    <button type="button"
+                            class="header-avatar"
+                            data-page="settings"
+                            aria-label="ตั้งค่าบัญชี">
+
+                        <i data-lucide="user-round"></i>
+
+                    </button>
+
+                </div>
+
+            </header>
+
+
+            <!-- MAIN CONTENT -->
+
+            <main id="main-content"
+                  class="main-content">
+
+
+                <!-- =========================
+                     DASHBOARD PAGE
+                ========================== -->
+
+                <section id="page-dashboard"
+                         class="app-page active">
+
+                    <div class="sales-title">
+                        <div><h1>ยอดขาย</h1><p id="welcome-message"></p></div>
+                        <div class="sales-tools">
+                            <button id="open-plans" data-page="promotions">โปรโมชั่น</button>
+                            <button id="open-import" data-page="import"><i data-lucide="upload"></i>นำเข้าไฟล์</button>
+                        </div>
+                    </div>
+                    <div class="sales-filters">
+
+                            <select id="branch-filter"
+                                    aria-label="เลือกสาขา">
+
+                                <option value="all">
+                                    ทุกสาขา
+                                </option>
+
+                            </select>
+
+                            <select id="period-filter"
+                                    aria-label="เลือกช่วงเวลา">
+
+                                <option value="all">
+                                    ทุกช่วงเวลา
+                                </option>
+
+                                <option value="7">
+                                    7 วันล่าสุด
+                                </option>
+
+                                <option value="30">
+                                    30 วันล่าสุด
+                                </option>
+
+                                <option value="90">
+                                    90 วันล่าสุด
+                                </option>
+
+                            </select>
+                        <button class="store-link" data-page="branches"><i data-lucide="store"></i>จัดการสาขา</button>
+                    </div>
+                    <section id="sales-empty" class="hidden">
+                        <i data-lucide="store"></i>
+                        <h2 id="empty-title"></h2>
+                        <p id="empty-copy"></p>
+                        <div class="empty-actions">
+                            <button class="add-store" id="first-store"><i data-lucide="plus"></i>เพิ่มสาขา</button>
+                            <button id="clear-filters">ล้างตัวกรอง</button>
+                            <a href="#" data-template id="sample-file">ดาวน์โหลดแบบฟอร์ม Excel</a>
+                        </div>
+                    </section>
+
+                    <div class="kpi-grid">
+
+                        <article class="kpi-card">
+
+                            <div class="kpi-header">
+
+                                <span>สมาชิกทั้งหมด</span>
+
+                                <div class="kpi-icon">
+                                    <i data-lucide="users"></i>
+                                </div>
+
+                            </div>
+
+                            <h2 id="total-members">0</h2>
+
+                            
+
+                        </article>
+
+
+                        <article class="kpi-card">
+
+                            <div class="kpi-header">
+
+                                <span>ยอดซื้อรวม</span>
+
+                                <div class="kpi-icon">
+                                    <i data-lucide="wallet"></i>
+                                </div>
+
+                            </div>
+
+                            <h2 id="total-revenue">฿0</h2>
+
+                            
+
+                        </article>
+
+
+                        <article class="kpi-card">
+
+                            <div class="kpi-header">
+
+                                <span>สมาชิกที่มีการซื้อ</span>
+
+                                <div class="kpi-icon">
+                                    <i data-lucide="user-check"></i>
+                                </div>
+
+                            </div>
+
+                            <h2 id="active-members">0</h2>
+
+                            
+
+                        </article>
+
+
+                        <article class="kpi-card">
+
+                            <div class="kpi-header">
+
+                                <span>ซื้ออย่างน้อย 2 วัน</span>
+
+                                <div class="kpi-icon">
+                                    <i data-lucide="repeat"></i>
+                                </div>
+
+                            </div>
+
+                            <h2 id="repeat-purchase">0%</h2>
+
+                            
+
+                        </article>
+
+                    </div>
+
+
+                    <!-- DASHBOARD CHARTS -->
+
+                    <div class="dashboard-grid">
+
+                        <article class="panel revenue-panel">
+
+                            <div class="panel-header">
+
+                                <div>
+
+                                    <h3>แนวโน้มยอดซื้อ</h3>
+
+                                    
+
+                                </div>
+
+                                <i data-lucide="chart-line"></i>
+
+                            </div>
+
+                            <div class="chart-container">
+
+                                <canvas id="revenue-chart"></canvas>
+
+                            </div>
+
+                        </article>
+
+
+                        <article class="panel segment-panel">
+
+                            <div class="panel-header">
+
+                                <div>
+
+                                    <h3>กลุ่มสมาชิก</h3>
+
+                                    
+
+                                </div>
+
+                                <i data-lucide="chart-pie"></i>
+
+                            </div>
+
+                            <div class="chart-container">
+
+                                <canvas id="segment-chart"></canvas>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
+
+                    <!-- BRANCH PERFORMANCE -->
+
+                    <article class="panel branch-panel">
+
+                        <div class="panel-header">
+
+                            <div>
+
+                                <h3>ยอดขายรายสาขา</h3>
+
+                                
+
+                            </div>
+
+                            <button type="button"
+                                    class="text-button"
+                                    data-page="branches">
+
+                                ดูทั้งหมด
+
+                                <i data-lucide="arrow-right"></i>
+
+                            </button>
+
+                        </div>
+
+                        <div class="table-wrapper">
+
+                            <table class="data-table">
+
+                                <thead>
+
+                                    <tr>
+                                        <th>สาขา</th>
+                                        <th>สมาชิก</th>
+                                        <th>ยอดซื้อรวม</th>
+                                        <th>จำนวนรายการซื้อ</th>
+                                    </tr>
+
+                                </thead>
+
+                                <tbody id="branch-table-body">
+
+                                    <tr>
+
+                                        <td colspan="4">
+                                            ยังไม่มีข้อมูล
+                                        </td>
+
+                                    </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </article>
+
+                </section>
+
+
+                <!-- =========================
+                     CUSTOMERS PAGE
+                ========================== -->
+
+                <section id="page-customers"
+                         class="app-page">
+
+                    <div class="page-heading">
+
+                        <div>
+
+                            <h1>ข้อมูลลูกค้า</h1>
+
+                            
+
+                        </div>
+
+                    </div>
+
+                    <div id="customers-content"></div>
+
+                </section>
+
+
+                <!-- CUSTOMER BEHAVIOR -->
+
+                <section id="page-behavior"
+                         class="app-page">
+
+                    <div class="page-heading">
+
+                        <div>
+
+                            <h1>วิเคราะห์พฤติกรรมลูกค้า</h1>
+
+                            
+
+                        </div>
+
+                    </div>
+
+                    <div id="behavior-content"></div>
+
+                </section>
+
+
+                <!-- SEGMENTATION -->
+
+                <section id="page-segmentation"
+                         class="app-page">
+
+                    <div class="page-heading">
+
+                        <div>
+
+                            <h1>การแบ่งกลุ่มลูกค้า</h1>
+
+                            
+
+                        </div>
+
+                    </div>
+
+                    <div class="insight">
+                        <h2>พฤติกรรมการซื้อ (RFM)</h2>
+                        <p id="rfm-note"></p>
+                        <div id="rfm-content"></div>
+                    </div>
+                    <div id="segmentation-content"></div>
+
+                </section>
+
+
+                <!-- PROMOTIONS -->
+
+                <section id="page-promotions"
+                         class="app-page">
+
+                    <div class="page-heading">
+
+                        <div>
+
+                            <h1>วิเคราะห์โปรโมชั่น</h1>
+
+                            
+
+                        </div>
+
+                    </div>
+
+                    <div class="insight">
+                        <h2>วางแผนโปรโมชั่น</h2>
+                        <p id="scope"></p>
+                        <p>คำแนะนำตามกฎจากพฤติกรรมการซื้อ ปรับตัวกรองที่หน้าภาพรวม</p>
+                        <div id="plans"></div>
+                    </div>
+                    <div class="insight" id="sim">
+                        <h2>จำลองงบส่วนลด</h2>
+                        <div class="fields">
+                            <label>กลุ่มเป้าหมาย<select id="audience"></select></label>
+                            <label>คาดว่าจะใช้สิทธิ์ (%)<input id="rate" type="number" min="0" max="100" value="10"></label>
+                            <label>ยอดต่อคนก่อนลด (บาท)<input id="basket" type="number" min="0" max="99999999" value="1000"></label>
+                            <label>ส่วนลด (%)<input id="discount" type="number" min="0" max="100" value="10"></label>
+                        </div>
+                        <strong id="estimate" aria-live="polite"></strong>
+                        <p>สมมติให้ใช้สิทธิ์คนละครั้ง ตัวเลขนี้ยังไม่หักต้นทุนและไม่ใช่ยอดขายที่รับประกัน</p>
+                        <button id="view-group" class="secondary-button">ดูรายชื่อลูกค้ากลุ่มนี้</button>
+                    </div>
+                    <div class="insight">
+                        <h2>เปรียบเทียบยอดขายก่อนและหลังวันเริ่ม</h2>
+                        <div class="fields">
+                            <label>วันเริ่มโปรโมชั่น<input id="campaign-date" type="date"></label>
+                            <label>จำนวนวันต่อช่วง<select id="window"><option>7</option><option>14</option><option>30</option></select></label>
+                        </div>
+                        <strong id="comparison"></strong>
+                        <p>วันที่ไม่มีรายการในช่วงข้อมูลนับเป็นศูนย์ ผลต่างอาจเกิดจากปัจจัยอื่นด้วย</p>
+                    </div>
+                    <div id="promotions-content"></div>
+
+                </section>
+
+
+                <!-- BRANCHES -->
+
+                <section id="page-branches"
+                         class="app-page">
+
+                    <div class="sales-title">
+                        <div><h1>สาขา</h1><p id="store-count"></p></div>
+                        <button class="add-store"><i data-lucide="plus"></i>เพิ่มสาขา</button>
+                    </div>
+                    <p id="store-notice" role="status"></p>
+                    <div id="store-list"></div>
+                    <form id="branch-editor" class="insight hidden">
+                        <h2>แก้ไขชื่อสาขา</h2>
+                        <p id="branch-hint"></p>
+                        <div class="fields">
+                            <label>เลือกสาขา<select id="edit-branch" required></select></label>
+                            <label>ชื่อใหม่<input id="branch-name" maxlength="200" required autocomplete="off"></label>
+                        </div>
+                        <button type="submit" class="primary-button">บันทึกชื่อสาขา</button>
+                        <p id="branch-status" role="status"></p>
+                    </form>
+                    <h2 id="store-sales-heading">ยอดขายตามตัวกรอง</h2>
+                    <div id="branches-content"></div>
+
+                </section>
+
+
+                
+
+                <section class="app-page" id="page-import">
+                    <div class="page-heading"><h1>นำเข้าข้อมูลซื้อ</h1>
+                        <a class="primary-button" href="#" data-template>ดาวน์โหลดแม่แบบ Excel</a>
+                    </div>
+                    <div class="panel">
+                        <p>ไอดีลูกค้า · ประเภทลูกค้า · ช่วงที่ซื้อ · สินค้าที่ซื้อ · ราคา · สาขา</p>
+                        <p>ตัวอย่าง 00123 · VIP · 2026-12-27 14:30 · รองเท้าวิ่ง · 1590.50 · สยาม</p>
+                        <p>ใช้ไอดีแบบข้อความเพื่อเก็บเลขศูนย์ด้านหน้า ระบุวันที่ ค.ศ. หรือ พ.ศ. เวลาไม่บังคับ ราคาคือยอดต่อแถวเป็นบาท</p>
+                        <p>ใช้ชีตแรกของ Excel (.xlsx) หรือ CSV UTF-8 ไม่เกิน 10 MB และ 50,000 รายการ</p>
+                        <p>ครั้งแรกจะแสดงข้อมูลจริงแยกจากชุดจำลอง ครั้งต่อไปให้เพิ่มเฉพาะรายการใหม่ ระบบกันซ้ำเฉพาะชุดที่เหมือนกันทั้งชุด</p>
+                        <br><input type="file" id="purchase-file" accept=".xlsx,.csv" aria-label="เลือกไฟล์ข้อมูลซื้อ">
+                        <p role="status" id="import-status"></p>
+                        <div id="preview-content"></div>
+                        <button class="primary-button hidden" id="save-import">ยืนยันนำเข้า</button>
+                    </div>
+                    <div class="insight">
+                        <h2>ประวัติการนำเข้า</h2>
+                        <p>พักไฟล์เพื่อเอารายการออกจากยอดรวมชั่วคราว กดคืนข้อมูลเพื่อใช้อีกครั้ง</p>
+                        <div id="batches"></div>
+                    </div>
+                </section>
+                <section class="app-page" id="page-reports">
+                    <h1>รายงานยอดซื้อรายสาขา</h1><a class="text-button" href="reader.html">เปิดไฟล์รายงานแยกต่างหาก</a>
+                    <p>แสดงข้อมูลตามตัวกรองบนหน้าภาพรวมระบบ</p>
+                    <button class="primary-button" id="export">ดาวน์โหลด CSV</button>
+                    <div id="report-content"></div>
+                </section>
+                <section class="app-page" id="page-settings">
+                    <h1>ตั้งค่าระบบ</h1><p id="connect-note">บัญชีนี้เก็บข้อมูลเฉพาะเครื่อง ควรเก็บไฟล์ต้นฉบับไว้เสมอ</p><button id="logout-extra" class="secondary-button">ออกจากระบบ</button>
+                    <label><input type="checkbox" id="hide-demo"> ซ่อนข้อมูลตัวอย่าง</label>
+                    <h2>ธีม</h2>
+                    <select id="themes" aria-label="Theme"></select>
+                    <div class="insight">
+                        <label for="font-size">ขนาดตัวอักษร · Mitr</label>
+                        <select id="font-size"><option value="1">ปกติ</option><option value="1.1">ใหญ่</option><option value="1.2">ใหญ่มาก</option></select>
+                    </div>
+                    <button id="install" type="button" class="primary-button hidden">ติดตั้ง SPL Members</button>
+                    <form id="password-form" class="insight">
+                        <h2>เปลี่ยนรหัสผ่าน</h2>
+                        <p>เมื่อบันทึกแล้วต้องเข้าสู่ระบบใหม่ทุกอุปกรณ์</p>
+                        <div class="fields">
+                            <label>รหัสผ่านเดิม<input type="password" autocomplete="current-password" required></label>
+                            <label>รหัสผ่านใหม่ 12–128 ตัว<input type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+                        </div>
+                        <button class="primary-button">บันทึกรหัสผ่าน</button>
+                        <p role="status" id="password-status"></p>
+                    </form>
+                    <div class="insight hidden" id="accounts">
+                        <h2>บัญชีผู้ดูรายงาน</h2>
+                        <p>ดูข้อมูลลูกค้าได้ทุกสาขาและดาวน์โหลดรายงานได้ ไม่มีสิทธิ์นำเข้าหรือพักไฟล์</p>
+                        <form id="viewer-form">
+                            <div class="fields">
+                                <label>ชื่อผู้ใช้ 3–40 ตัว (a–z, 0–9, จุด, _)<input required pattern="[A-Za-z0-9_.]{3,40}" autocomplete="off"></label>
+                                <label>รหัสผ่าน 12–128 ตัว<input required type="password" autocomplete="new-password" minlength="12" maxlength="128"></label>
+                            </div>
+                            <button class="primary-button">เพิ่มบัญชี</button>
+                        </form>
+                        <p id="viewer-status" role="status"></p>
+                        <div id="viewers"></div>
+                    </div>
+                </section>
+            </main>
+            <nav class="mobile-navigation" aria-label="เมนูหลัก">
+                <button class="mobile-nav-item active" data-page="dashboard"><i data-lucide="layout-dashboard"></i><span>ภาพรวม</span></button>
+                <button class="mobile-nav-item" data-page="customers"><i data-lucide="users"></i><span>ลูกค้า</span></button>
+                <button class="mobile-nav-item" data-page="promotions"><i data-lucide="badge-percent"></i><span>โปรโมชั่น</span></button>
+                <button class="mobile-nav-item" data-page="import"><i data-lucide="file-up"></i><span>นำเข้า</span></button>
+                <button class="mobile-nav-item" data-page="settings"><i data-lucide="settings"></i><span>ตั้งค่า</span></button>
+            </nav>
+        </div>
+    </div>
+    <dialog id="new-store" aria-labelledby="store-title">
+        <form id="store-form">
+            <h2 id="store-title">เพิ่มสาขา</h2>
+            <label for="store-name">ชื่อสาขา</label>
+            <input id="store-name" placeholder="เช่น เซ็นทรัล ลาดพร้าว" required maxlength="200" autocomplete="off" autofocus>
+            <p id="store-help"></p>
+            <p id="store-error" role="alert"></p>
+            <div><button type="button" id="cancel-store">ยกเลิก</button><button type="submit">บันทึกสาขา</button></div>
+        </form>
+    </dialog>
+<script defer src="vendor/lucide.min.js"></script>
+<script defer src="vendor/chart.js.min.js"></script>
+<script defer src="vendor/supabase-js.min.js"></script>
+<script defer src="cloud-config.js"></script>
+<script defer src="vault.js"></script>
+<script defer src="ui/sheet.js"></script>
+<script defer src="workspace.js"></script>
+<script defer src="ui/analytics.js"></script>
+<script defer src="ui/branches.js"></script>
+<script defer src="ui/app.js"></script>
+<script defer src="ui/import.js"></script>
+<script defer src="ui/settings.js"></script>
 </body></html>

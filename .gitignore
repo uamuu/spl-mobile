@@ -10,3 +10,13 @@
 !vendor/*.woff2
 !vendor/exceljs.min.js
 !vendor/*-LICENSE.txt
+!vendor/*.min.js
+!ui/
+!ui/*.js
+!ui/*.css
+!signin.html
+!signin.css
+!workspace.js
+!vault.js
+!reader.html
+!cloud-config.js

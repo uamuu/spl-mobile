@@ -1,0 +1,35 @@
+.app-page .insight, #page-import .panel {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:18px;
+  padding:clamp(14px,2vw,26px);
+  margin:16px 0;
+  overflow-wrap:anywhere;
+}
+.insight p, #page-import .panel p {margin:8px 0;color:var(--text-secondary)}
+.insight .fields, #plans {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));
+  gap:14px;
+  margin:18px 0;
+}
+.insight article {padding:16px;border-radius:14px;background:var(--surface-secondary);border:1px solid var(--border)}
+.insight article strong {display:block;color:var(--text)}
+#plans>p {grid-column:1/-1}
+.insight input,.insight select,#page-customers>input,#page-customers>select {
+  display:block;width:100%;min-width:0;padding:10px;
+  background:var(--surface);color:var(--text);
+  border:1px solid var(--border);border-radius:10px;
+}
+#page-customers>button {padding:12px;color:var(--text)}
+#page-customers>button:disabled {opacity:.45}
+#batches {display:grid;gap:10px}
+#page-import input {max-width:100%}
+#open-plans,#open-import {margin:8px 4px 8px 0}
+#page-promotions .insight,#page-import .insight,#page-segmentation .insight {min-width:0}
+@media(max-width:767px){
+  #open-plans,#open-import,#page-import .primary-button {width:100%;justify-content:center}
+  #page-import .page-heading {align-items:stretch}
+  #page-promotions .fields label {min-width:0}
+  .app-page .table-wrapper {max-width:100%;overflow-x:auto}
+}

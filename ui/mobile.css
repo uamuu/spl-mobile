@@ -1,0 +1,58 @@
+:root,html[data-theme] {--font-family:"Mitr","Leelawadee UI",sans-serif}
+body,button,input,select,textarea {font-family:var(--font-family)}
+body {line-height:1.7}
+.login-heading h2,.page-heading h1,.panel-header h2,.panel-heading h2,.insight h2,.brand-main h1 {font-weight:500;letter-spacing:normal}
+.form-group label,.kpi-header>span,.breadcrumb strong,.login-button,.mobile-nav-item span {font-weight:400}
+.login-screen .brand-logo,.sidebar-brand .brand-logo {letter-spacing:-.04em;font-weight:600}
+.kpi-card .kpi-header>span {font-size:.8125rem;line-height:1.4}
+h1,h2,h3,.primary-button,.nav-item,.data-table th,strong {font-weight:500;letter-spacing:normal;line-height:1.5}
+.data-table td,.nav-item,.insight p,.panel p {font-size:.9375rem}
+.data-table th {font-size:.875rem}
+.nav-item {min-height:46px}
+.data-table td,.data-table th {white-space:nowrap}
+.kpi-card h2 {font-weight:500;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.insight summary {font-size:1.1rem;font-weight:500;cursor:pointer}
+#report-content,#export,#themes,#viewers {margin-top:16px}
+#page-settings .insight {max-width:900px}
+.insight .fields label {min-width:0}
+.insight input,.insight select {width:100%;margin-top:6px}
+#page-dashboard .page-actions {flex-wrap:wrap}
+#page-dashboard .page-heading {flex-wrap:wrap}
+#page-dashboard .page-heading>div {min-width:0}
+#page-import .panel {padding:20px;overflow-wrap:anywhere}
+#purchase-file::file-selector-button {font:inherit;padding:10px 16px;border:none;background:var(--primary);color:var(--on-primary);border-radius:12px;cursor:pointer}
+#login-error:not(:empty),#import-status:not(:empty) {display:block;margin:12px 0}
+@media(max-width:1023px){
+ .mobile-navigation {display:flex;z-index:400;box-shadow:0 -5px 18px #14223c0a}
+ .mobile-nav-item span {font-size:.75rem}
+ .mobile-nav-item {gap:2px}
+ .mobile-nav-item.active {background:var(--accent-soft);color:var(--text)}
+ .workspace {padding-bottom:calc(95px + env(safe-area-inset-bottom))}
+ .sidebar-navigation {min-height:0}
+ .topbar {padding-top:env(safe-area-inset-top);height:calc(var(--header-height) + env(safe-area-inset-top))}
+ .app-page input,.app-page select,.login-card input {font-size:max(16px,1rem)}
+ .icon-button,.primary-button,.secondary-button {min-height:44px}
+ .main-content,.app-page,.app-page .panel,.app-page .insight,.dashboard-grid>* {min-width:0;max-width:100%}
+ .table-wrapper {overflow:auto}
+}
+@media(max-width:767px){
+ .login-brand-panel {padding:calc(18px + env(safe-area-inset-top)) 20px 22px}
+ .brand-main,.brand-footer {display:none}
+ .login-form-panel {padding:52px 22px 32px;justify-content:center}
+ .login-heading h2 {font-size:1.75rem}
+ .app-page .page-heading h1 {font-size:1.5rem}
+ .app-page .page-heading {align-items:stretch;gap:12px}
+ .page-actions {display:grid;grid-template-columns:1fr 1fr}
+ .page-actions select {width:100%;min-width:0}
+ .app-page .insight,#page-import .panel {padding:16px}
+ .app-page .insight article {padding:12px}
+ #open-import,#open-plans {width:100%;margin:5px 0;justify-content:center}
+ .kpi-card h2 {font-size:clamp(1.1rem,5vw,1.5rem)}
+ .kpi-card {min-width:0}
+ .kpi-header {gap:5px}
+ .kpi-header .kpi-icon {flex-shrink:0}
+ .app-page h2 {line-height:1.45}
+ .mobile-nav-item span {font-size:clamp(11px,3.2vw,14px)}
+ .mobile-navigation {padding-inline:4px}
+ .sidebar-profile {flex-shrink:0}
+}
