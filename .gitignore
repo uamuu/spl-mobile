@@ -1,0 +1,12 @@
+*
+!.gitignore
+!.nojekyll
+!index.html
+!mobile.css
+!dashboard.js
+!icon.png
+!app.webmanifest
+!vendor/
+!vendor/*.woff2
+!vendor/exceljs.min.js
+!vendor/*-LICENSE.txt
