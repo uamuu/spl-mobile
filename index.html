@@ -749,8 +749,13 @@
                     </div>
                     <div class="insight">
                         <h2>ประวัติการนำเข้า</h2>
-                        <p>พักไฟล์เพื่อเอารายการออกจากยอดรวมชั่วคราว กดคืนข้อมูลเพื่อใช้อีกครั้ง</p>
+                        <p>เมื่อลบไฟล์ ระบบจะย้ายไปถังขยะและไม่นับยอดขายจากไฟล์นั้น</p>
+                        <p role="status" id="file-notice"></p>
                         <div id="batches"></div>
+                        <details id="import-trash">
+                          <summary id="trash-title">ถังขยะ</summary>
+                          <div id="trash-files"></div>
+                        </details>
                     </div>
                 </section>
                 <section class="app-page" id="page-insights">

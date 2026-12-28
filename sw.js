@@ -1,4 +1,4 @@
-const version="spl-mobile-2f46fa17df3d8bd8"
+const version="spl-mobile-5aa07fe73160d920"
 const assets=["index.html","signin.css","workspace.js","vault.js","app.webmanifest","icon.png","ui/analytics.js","ui/animation.css","ui/app.js","ui/branches.js","ui/columns.js","ui/fonts.css","ui/import.js","ui/insights.css","ui/management.js","ui/mobile.css","ui/responsive.css","ui/settings.js","ui/sheet.js","ui/style.css","ui/summary.js","ui/theme.js","ui/themes.css","ui/workspace.css","vendor/chart.js.min.js","vendor/exceljs.min.js","vendor/latin.woff2","vendor/latin500.woff2","vendor/latin600.woff2","vendor/lucide.min.js","vendor/supabase-js.min.js","vendor/thai.woff2","vendor/thai500.woff2","vendor/thai600.woff2"]
 const base=self.registration.scope
 const allowed=new Set(assets.map(file=>new URL(file,base).href))

@@ -182,7 +182,27 @@ const Workspace=(()=>{
       b.name=body.name
       b.code=code
     }else if(path==='imports'){
-      state.files.find(f=>f.batch===body.batch).enabled=body.enabled
+      const f=state.files.find(file=>file.batch===body.batch)
+      if(!f)error(412)
+      switch(body.action||'toggle'){
+        case 'trash':
+          if(f.deleted||f.enabled!==body.previous)error(412)
+          f.deleted=new Date().toISOString()
+          f.wasEnabled=f.enabled
+          f.enabled=false
+          break
+        case 'restore':
+        case 'purge':
+          if(!f.deleted||f.deleted!==body.deleted)error(412)
+          if(body.action==='purge')state.files.splice(state.files.indexOf(f),1)
+          else{f.enabled=f.wasEnabled;delete f.deleted;delete f.wasEnabled}
+          break
+        case 'toggle':
+          if(f.deleted||typeof body.enabled!=='boolean')error(412)
+          f.enabled=body.enabled
+          break
+        default:error(400)
+      }
     }else if(path==='import'){
       if(state.files.some(f=>f.batch===body.batch))error(409)
       const dates=body.rows.map(r=>r[2].slice(0,10)).sort()
@@ -191,7 +211,7 @@ const Workspace=(()=>{
       state.files.push({entries:body.rows,batch:body.batch,filename:body.name,actor:state.username,created:new Date().toISOString(),enabled:true,n:body.rows.length,first:dates[0],last:dates.at(-1),amount:body.rows.reduce((n,r)=>n+r[4],0)/100})
       result.saved=body.rows.length
     }else error(404)
-    state.events=[{stamp:new Date().toISOString(),username:state.username,action:path,detail:path==='membership'?body.code+' '+body.previous+' → '+body.tier:body.name||body.batch||body.status+' '+body.ids},...(state.events||[])].slice(0,100)
+    state.events=[{stamp:new Date().toISOString(),username:state.username,action:body.action?path+'/'+body.action:path,detail:path==='membership'?body.code+' '+body.previous+' → '+body.tier:body.name||body.batch||body.status+' '+body.ids},...(state.events||[])].slice(0,100)
     await Vault.save(local,state)
     return result
   }
@@ -200,7 +220,7 @@ const Workspace=(()=>{
     if(confirm){
       if(!preview||preview.batch!==confirm)throw Error('เลือกไฟล์ใหม่อีกครั้ง')
       try{const result=await api('import',preview);preview=null;return result}
-      catch(e){if(e.message==='inactive')throw Error('มีสาขาที่ปิดหรืออยู่ในถังขยะ โปรดตรวจสอบก่อนนำเข้า');throw Error(e.message==='409'?'นำเข้ารายการชุดนี้แล้ว':'บันทึกไม่สำเร็จ ลองเข้าสู่ระบบใหม่และตรวจสอบขนาดไฟล์')}
+      catch(e){if(e.message==='inactive')throw Error('มีสาขาที่ปิดหรืออยู่ในถังขยะ โปรดตรวจสอบก่อนนำเข้า');throw Error(e.message==='409'?'มีข้อมูลชุดนี้แล้ว ตรวจดูประวัติหรือถังขยะ':'บันทึกไม่สำเร็จ ลองเข้าสู่ระบบใหม่และตรวจสอบขนาดไฟล์')}
     }
     preview=null
     const rows=await Sheet.read(file)

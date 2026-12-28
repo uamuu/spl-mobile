@@ -69,33 +69,56 @@ saveImport.onclick=async()=>{
   finally{picker.disabled=saveImport.disabled=false}
 }
 async function loadHistory(){
-  const root=el('batches')
+  const root=el('batches'),trash=el('trash-files')
   try{
     const list=await api('imports')
     root.replaceChildren()
-    if(!list.length) root.textContent='ยังไม่เคยนำเข้าไฟล์'
+    trash.replaceChildren()
+    const count=list.filter(f=>f.deleted).length
+    put('trash-title','ถังขยะ ('+count+')')
+    if(!count)trash.textContent='ไม่มีไฟล์ในถังขยะ'
+    if(count===list.length)root.textContent='ยังไม่มีไฟล์ในประวัติ'
     for(const file of list){
       const row=document.createElement('article')
       const title=document.createElement('strong')
-      title.textContent=file.filename+' · '+(file.enabled?'ใช้งาน':'พักไว้')
+      title.textContent=file.filename+' · '+(file.deleted?'ลบเมื่อ '+new Date(file.deleted).toLocaleString('th-TH'):file.enabled?'ใช้งาน':'พักไว้')
       const info=document.createElement('p')
       info.textContent=[file.created?new Date(file.created).toLocaleString('th-TH'):'ไม่ทราบวันนำเข้า',file.actor,file.first+' ถึง '+file.last,fmt(file.n)+' รายการ','฿'+fmt(file.amount)].filter(Boolean).join(' · ')
-      const button=document.createElement('button')
-      button.className='secondary-button'
-      button.textContent=file.enabled?'พักไฟล์':'คืนข้อมูล'
-      button.onclick=async()=>{
-        if(!confirm(button.textContent+' '+file.filename+' จำนวน '+file.n+' รายการ?')) return
-        button.disabled=true
-        try{
-          await api('imports',{batch:file.batch,enabled:!file.enabled})
-          branch.length=1
-          branch.value='all'
-          await refresh()
-          await loadHistory()
-        }catch{button.disabled=false;alert('เปลี่ยนสถานะไม่สำเร็จ กรุณาเข้าสู่ระบบอีกครั้ง')}
+      const actions=document.createElement('div')
+      actions.className='file-actions'
+      function addAction(action,label,impact){
+        const button=document.createElement('button')
+        button.className='secondary-button'
+        button.dataset.action=action
+        button.textContent=label
+        actions.append(button)
+        button.onclick=async()=>{
+          const summary=file.filename+' · '+fmt(file.n)+' รายการ · ฿'+fmt(file.amount)
+          if(!confirm(label+'?\n'+summary+'\n'+impact))return
+          for(const b of actions.children)b.disabled=true
+          try{
+            await api('imports',{action,batch:file.batch,enabled:!file.enabled,previous:!!file.enabled,deleted:file.deleted})
+            branch.value=period.value='all'
+            tierFilter.value=''
+            await refresh()
+            await loadHistory()
+            put('file-notice',label+'แล้ว · '+file.filename)
+          }catch(e){
+            put('file-notice',e.message==='412'?'สถานะไฟล์เปลี่ยนแล้ว โปรดตรวจสอบอีกครั้ง':'บันทึกไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อ')
+            await loadHistory()
+          }
+        }
       }
-      row.append(title,info,button)
-      root.append(row)
+      if(file.deleted){
+        addAction('restore','กู้คืนไฟล์',file.wasEnabled?'ยอดจากไฟล์นี้จะกลับเข้าสู่รายงาน':'ไฟล์จะกลับไปอยู่ในสถานะพัก')
+        addAction('purge','ลบถาวร','รายการซื้อในไฟล์นี้จะถูกลบออกจากระบบและกู้จากถังขยะไม่ได้ ไฟล์ต้นฉบับในเครื่องจะยังอยู่')
+      }else{
+        addAction('toggle',file.enabled?'พักไฟล์':'คืนข้อมูล',file.enabled?'หยุดนับยอดชั่วคราว':'นำยอดกลับเข้าสู่รายงาน')
+        addAction('trash','ลบไฟล์',file.enabled?'ย้ายไปถังขยะและนำยอดนี้ออกจากรายงาน กู้คืนได้':'ย้ายไฟล์ที่พักไว้ไปถังขยะ ยอดรวมไม่เปลี่ยน')
+      }
+      row.append(title,info,actions)
+      const container=file.deleted?trash:root
+      container.append(row)
     }
-  }catch{root.textContent='ไม่สามารถโหลดประวัติการนำเข้าได้'}
+  }catch{trash.replaceChildren();root.textContent='ไม่สามารถโหลดประวัติการนำเข้าได้'}
 }

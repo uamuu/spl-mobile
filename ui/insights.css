@@ -33,3 +33,11 @@
   #page-promotions .fields label {min-width:0}
   .app-page .table-wrapper {max-width:100%;overflow-x:auto}
 }
+
+#batches article,#trash-files article{overflow-wrap:anywhere;min-width:0}
+#trash-files{display:grid;gap:10px}
+#import-trash summary{cursor:pointer;padding:16px 0}
+.file-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.file-actions button{min-height:44px}
+.file-actions :is([data-action=trash],[data-action=purge]){border-color:#c64242;color:#fff;background:#ae3030}
+#file-notice{overflow-wrap:anywhere}
