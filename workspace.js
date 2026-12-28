@@ -289,6 +289,7 @@ const Workspace=(()=>{
         }catch(error){notice.textContent=error.message==='413'?'ไฟล์เกิน 128 MB':'สำรองไม่สำเร็จ โปรดตรวจสอบสิทธิ์และการเชื่อมต่อ'}
         finally{submit.disabled=false;form.reset()}
       }
+      $('ai-local-note').hidden=true
       $('gemini-panel').hidden=false
       const button=$('gemini-request'),check=$('gemini-check'),topic=$('gemini-topic')
       const status=$('gemini-state'),answer=$('gemini-answer'),source=$('gemini-source'),save=$('gemini-save')

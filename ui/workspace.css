@@ -106,3 +106,6 @@
 #customers-content button{white-space:nowrap}
 
 #shared-export{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+
+@media(max-width:600px){.mobile-navigation .mobile-nav-item{min-width:0;padding-inline:1px}.mobile-nav-item span{white-space:nowrap}.mobile-navigation .mobile-nav-item span{font-size:clamp(10px,2.95vw,13px)}}
+#gemini-panel .primary-button{background:var(--primary);color:var(--on-primary);font-weight:500}

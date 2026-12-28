@@ -131,7 +131,7 @@
                 </button>
 
 
-                <button class="nav-item" data-page="insights"><i data-lucide="chart-line"></i><span>สรุปและถามข้อมูล</span></button>
+                <button class="nav-item" data-page="insights"><i data-lucide="chart-line"></i><span>AI และการวิเคราะห์</span></button>
                 <!-- ANALYTICS -->
 
                 <div class="nav-section-label">
@@ -754,7 +754,24 @@
                     </div>
                 </section>
                 <section class="app-page" id="page-insights">
-                    <h1>สรุปและถามข้อมูล</h1>
+                    <h1>AI และการวิเคราะห์</h1>
+                    <div class="insight" id="gemini-panel" hidden>
+                      <h2>Gemini AI</h2>
+                      <p id="gemini-state" role="status">ยังไม่ได้ตรวจการเชื่อมต่อ</p>
+                      <button class="secondary-button" id="gemini-check">ตรวจสถานะ</button>
+                      <p>ใช้สถิติรวมทุกสาขาและทุกช่วงเวลาจากไฟล์ที่เปิดใช้ ต้องมีลูกค้าอย่างน้อย 5 ราย ระบบจะไม่ส่งคำถามที่พิมพ์ ชื่อ หรือไอดีลูกค้า</p>
+                      <div class="branch-tools">
+                        <select id="gemini-topic" aria-label="หัวข้อ">
+                          <option value="summary">สรุปรายงาน</option><option value="rfm">กลุ่มลูกค้า RFM</option><option value="trend">เปรียบเทียบยอดขาย 28 วัน</option><option value="customers">พฤติกรรมลูกค้า</option>
+                          <option value="promotion">แนะนำโปรโมชั่น</option><option value="branches">ภาพรวมสาขา</option>
+                        </select>
+                        <button class="primary-button" id="gemini-request">ขอคำอธิบายจาก Gemini</button>
+                      </div>
+                      <p id="gemini-source"></p>
+                      <button id="gemini-save" class="secondary-button" hidden>ดาวน์โหลดสรุปพร้อมที่มา</button>
+                      <p id="gemini-answer" role="status"></p>
+                    </div>
+                    <p id="ai-local-note">Gemini ใช้ได้เมื่อเข้าสู่ระบบกลาง <a class="text-button" href="https://uamuu.github.io/spl-mobile/#insights">เปิด Gemini AI</a> ข้อมูลในเครื่องจะไม่ถูกส่งไปด้วย</p>
                     <div class="insight">
                       <h2>คำนวณในเครื่อง</h2>
                       <p id="local-summary"></p>
@@ -769,22 +786,7 @@
                       <p id="cluster-note"></p>
                       <div id="clusters-content"></div>
                     </div>
-                    <div class="insight" id="gemini-panel" hidden>
-                      <h2>Gemini</h2>
-                      <p id="gemini-state" role="status">ยังไม่ได้ตรวจการเชื่อมต่อ</p>
-                      <button class="secondary-button" id="gemini-check">ตรวจสถานะ</button>
-                      <p>ใช้สถิติรวมทุกสาขาและทุกช่วงเวลาจากไฟล์ที่เปิดใช้ ต้องมีลูกค้าอย่างน้อย 5 ราย ระบบจะไม่ส่งคำถามที่พิมพ์ ชื่อ หรือไอดีลูกค้า</p>
-                      <div class="branch-tools">
-                        <select id="gemini-topic" aria-label="หัวข้อ">
-                          <option value="summary">สรุปรายงาน</option><option value="rfm">กลุ่มลูกค้า RFM</option><option value="trend">เปรียบเทียบยอดขาย 28 วัน</option><option value="customers">พฤติกรรมลูกค้า</option>
-                          <option value="promotion">แนะนำโปรโมชั่น</option><option value="branches">ภาพรวมสาขา</option>
-                        </select>
-                        <button id="gemini-request">ขอคำอธิบายจาก Gemini</button>
-                      </div>
-                      <p id="gemini-source"></p>
-                      <button id="gemini-save" class="secondary-button" hidden>ดาวน์โหลดสรุปพร้อมที่มา</button>
-                      <p id="gemini-answer" role="status"></p>
-                    </div>
+
                 </section>
                 <section class="app-page" id="page-reports">
                     <h1>รายงานยอดซื้อรายสาขา</h1><a class="text-button" href="reader.html">เปิดไฟล์รายงานแยกต่างหาก</a>
@@ -865,6 +867,7 @@
                 <button class="mobile-nav-item active" data-page="dashboard"><i data-lucide="layout-dashboard"></i><span>ภาพรวม</span></button>
                 <button class="mobile-nav-item" data-page="customers"><i data-lucide="users"></i><span>ลูกค้า</span></button>
                 <button class="mobile-nav-item" data-page="promotions"><i data-lucide="badge-percent"></i><span>โปรโมชั่น</span></button>
+                <button class="mobile-nav-item" data-page="insights"><i data-lucide="sparkles"></i><span>AI</span></button>
                 <button class="mobile-nav-item" data-page="import"><i data-lucide="file-up"></i><span>นำเข้า</span></button>
                 <button class="mobile-nav-item" data-page="settings"><i data-lucide="settings"></i><span>ตั้งค่า</span></button>
             </nav>

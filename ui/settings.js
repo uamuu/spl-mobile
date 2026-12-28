@@ -61,7 +61,7 @@ async function loadViewers(){
 
 const language=el('language')
 const vocabulary={
-  'ภาพรวมระบบ':'Dashboard','ข้อมูลลูกค้า':'Customer records','สรุปและถามข้อมูล':'Insights',
+  'ภาพรวมระบบ':'Dashboard','ข้อมูลลูกค้า':'Customer records','AI และการวิเคราะห์':'AI insights',
   'พฤติกรรมลูกค้า':'Customer behavior','การแบ่งกลุ่มลูกค้า':'Customer segments',
   'วิเคราะห์พฤติกรรมลูกค้า':'Customer behavior','วิเคราะห์โปรโมชั่น':'Promotion analysis',
   'จัดการสาขา':'Manage branches','นำเข้าข้อมูลซื้อ':'Import purchases','รายงาน':'Reports',
