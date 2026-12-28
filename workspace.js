@@ -267,6 +267,28 @@ const Workspace=(()=>{
     if(cloud){
       $('personal-mode').hidden=false
       $('username').placeholder='ชื่อผู้ใช้หรืออีเมล'
+      $('shared-export').onsubmit=async e=>{
+        e.preventDefault()
+        const form=e.currentTarget,submit=form.querySelector('button'),notice=$('export-result')
+        const password=$('export-password').value
+        if(password.trim().length<12||password!==$('export-repeat').value){
+          notice.textContent='กรอกรหัสอย่างน้อย 12 ตัวให้ตรงกัน'
+          return
+        }
+        submit.disabled=true
+        notice.textContent='กำลังเข้ารหัสไฟล์…'
+        try{
+          const result=await cloud.rpc('spl_export')
+          if(result.error)throw result.error
+          const link=document.createElement('a')
+          link.href=URL.createObjectURL(await Vault.seal(result.data,password))
+          link.download='SPL-shared-'+new Date().toISOString().slice(0,10)+'.spl'
+          link.click()
+          setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+          notice.textContent='สร้างไฟล์แล้ว กรุณาเก็บรหัสแยกจากไฟล์'
+        }catch(error){notice.textContent=error.message==='413'?'ไฟล์เกิน 128 MB':'สำรองไม่สำเร็จ โปรดตรวจสอบสิทธิ์และการเชื่อมต่อ'}
+        finally{submit.disabled=false;form.reset()}
+      }
       $('gemini-panel').hidden=false
       const button=$('gemini-request'),check=$('gemini-check'),topic=$('gemini-topic')
       const status=$('gemini-state'),answer=$('gemini-answer'),source=$('gemini-source'),save=$('gemini-save')

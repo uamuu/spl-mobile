@@ -764,6 +764,11 @@
                       </form>
                       <p id="local-answer" role="status"></p>
                     </div>
+                    <div class="insight">
+                      <h2>กลุ่มลูกค้าจาก K-means</h2>
+                      <p id="cluster-note"></p>
+                      <div id="clusters-content"></div>
+                    </div>
                     <div class="insight" id="gemini-panel" hidden>
                       <h2>Gemini</h2>
                       <p id="gemini-state" role="status">ยังไม่ได้ตรวจการเชื่อมต่อ</p>
@@ -805,7 +810,16 @@
                     <div class="branch-tools"><label>ภาษาเมนู / Navigation
                     <select id="language"><option value="th">ไทย</option><option value="en">English</option></select></label></div>
                     <details class="insight"><summary>การแจ้งเตือน</summary><ul id="notices"></ul></details>
-                    <section id="personal-backups" hidden>
+                    <section id="shared-backup" class="insight hidden">
+  <h2>สำรองข้อมูลจากระบบกลาง</h2>
+  <p>รวมสาขา ระดับสมาชิก และไฟล์ซื้อทั้งหมดรวมไฟล์ที่พักไว้ กู้คืนได้ในบัญชีเฉพาะเครื่องโดยไม่เขียนทับระบบกลาง ไม่รวมบัญชีและรหัสเข้าสู่ระบบ</p>
+  <form id="shared-export" class="branch-tools">
+    <input type="password" id="export-password" autocomplete="new-password" required minlength="12" maxlength="128" placeholder="ตั้งรหัสไฟล์อย่างน้อย 12 ตัว" aria-label="รหัสไฟล์สำรอง">
+    <input type="password" id="export-repeat" autocomplete="new-password" required minlength="12" maxlength="128" placeholder="ยืนยันรหัสไฟล์" aria-label="ยืนยันรหัสไฟล์สำรอง">
+    <button>สำรองไฟล์เข้ารหัส</button>
+  </form>
+  <p id="export-result" role="status"></p>
+</section><section id="personal-backups" hidden>
   <h2>สำรองข้อมูลเฉพาะเครื่อง</h2>
   <p>เก็บไฟล์พร้อมรหัสที่ใช้ ณ วันที่สำรองแยกจากกัน เมื่อเปลี่ยนเครื่องให้สร้างบัญชีเฉพาะเครื่องก่อนกู้คืน</p>
   <button class="secondary-button" id="backup-file">ดาวน์โหลดไฟล์เข้ารหัส</button>

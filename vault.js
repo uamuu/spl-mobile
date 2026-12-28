@@ -82,5 +82,14 @@ const Vault=(()=>{
     state.events=[{stamp:new Date().toISOString(),username:state.username,action:'restore',detail:file.name},...(state.events||[])].slice(0,100)
     await save(session,state)
   }
-  return {backup,restore,open,save,change,exists:async()=>!!await read()}
+  async function seal(state,password){
+    if(password.trim().length<12||state?.role!=='admin'||!Array.isArray(state.files))throw Error('400')
+    const salt=crypto.getRandomValues(new Uint8Array(16))
+    const iv=crypto.getRandomValues(new Uint8Array(12))
+    const value=await crypto.subtle.encrypt({name:'AES-GCM',iv},await keyFor(password,salt),text.encode(JSON.stringify(state)))
+    const file=new Blob(['SPL1',salt,iv,value],{type:'application/octet-stream'})
+    if(file.size>128*1024*1024)throw Error('413')
+    return file
+  }
+  return {seal,backup,restore,open,save,change,exists:async()=>!!await read()}
 })()

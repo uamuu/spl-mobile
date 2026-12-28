@@ -6,10 +6,62 @@ function salesOutlook(daily){
   if(window.length!==28)return null
   return window.reduce((s,r)=>s+Math.round(r.amount*100),0)/400
 }
+// Deterministic farthest-first seeds. Log scaling reduces the effect of large baskets.
+function clusterRFM(list){
+  if(list.length<15)return []
+  const points=list.map(c=>[c.lag,c.days,c.spend].map(x=>Math.log1p(x)))
+  if(points.some(p=>p.some(x=>!Number.isFinite(x))))return []
+  for(let j=0;j<3;j++){
+    const mean=points.reduce((s,p)=>s+p[j],0)/points.length
+    const sd=Math.sqrt(points.reduce((s,p)=>s+(p[j]-mean)**2,0)/points.length)||1
+    for(const p of points)p[j]=(p[j]-mean)/sd
+  }
+  const dist=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2
+  const centers=[points.reduce((a,b)=>a[2]>=b[2]?a:b)]
+  while(centers.length<3){
+    let high=1e-10,best=null
+    for(const p of points){
+      const d=Math.min(...centers.map(c=>dist(c,p)))
+      if(d>high){high=d;best=p}
+    }
+    if(!best)return []
+    centers.push(best)
+  }
+  const labels=new Int8Array(list.length).fill(-1)
+  for(let step=0;step<40;step++){
+    let changed=false
+    const sums=centers.map(()=>[0,0,0,0])
+    points.forEach((p,i)=>{
+      let k=0
+      for(let j=1;j<3;j++)if(dist(p,centers[j])<dist(p,centers[k]))k=j
+      if(labels[i]!==k)changed=true
+      labels[i]=k
+      for(let j=0;j<3;j++)sums[k][j]+=p[j]
+      sums[k][3]++
+    })
+    if(sums.some(s=>!s[3]))return []
+    sums.forEach((s,k)=>centers[k]=s.slice(0,3).map(x=>x/s[3]))
+    if(!changed)break
+  }
+  const groups=centers.map(()=>({n:0,days:0,lag:0,cents:0}))
+  list.forEach((c,i)=>{
+    const g=groups[labels[i]]
+    g.n++;g.days+=c.days;g.lag+=c.lag;g.cents+=Math.round(c.spend*100)
+  })
+  return groups.sort((a,b)=>b.cents/b.n-a.cents/a.n).map((g,i)=>[
+    String.fromCharCode(65+i),g.n,Math.round(g.lag/g.n*10)/10,Math.round(g.days/g.n*10)/10,
+    Math.round(g.cents/g.n)/100,g.cents/100,
+    g.lag/g.n>=90?'ทดลองชวนกลับมาซื้อ':g.days/g.n<2?'ทดลองคูปองซื้อครั้งถัดไป':'ทดลองสิทธิ์สำหรับผู้ซื้อซ้ำ'
+  ])
+}
 function reportOptions(groups){
   const {customers,ranking,daily,tiers,categories,summary}=data
   const n=customers.reduce((s,x)=>s+x.orders,0)
   const outlook=salesOutlook(daily)
+  const clusters=clusterRFM(customers)
+  const columns=['กลุ่ม','ลูกค้า','วันจากครั้งล่าสุดเฉลี่ย','วันซื้อเฉลี่ย','ยอดเฉลี่ยต่อคน (บาท)','รวม (บาท)','ข้อเสนอสำหรับทดลอง']
+  put('cluster-note',clusters.length?'จัดกลุ่มใหม่ตามตัวกรองด้วย RFM ปรับสเกลแบบลอการิทึมและมาตรฐาน เรียงกลุ่มตามยอดเฉลี่ยต่อคนจากมากไปน้อย ข้อเสนอใช้ค่าเฉลี่ยของกลุ่ม':'ต้องมีลูกค้าอย่างน้อย 15 รายและพฤติกรรมต่างกันอย่างน้อย 3 รูปแบบ ลองขยายช่วงเวลาหรือเลือกทุกสาขา')
+  table('clusters',columns,clusters)
   const dateRange=daily.length?daily[0].day+' – '+daily.at(-1).day:'ไม่มีรายการ'
   const metadata=[dateRange,branch.selectedOptions[0].text,period.selectedOptions[0].text,tierFilter.selectedOptions[0].text,
     'จัดทำ '+new Date().toLocaleDateString('th-TH')].join(' · ')
@@ -24,6 +76,7 @@ function reportOptions(groups){
     const q=el('local-question').value.toLowerCase()
     let answer='ลองถามเรื่องยอดขาย สินค้า สาขา ลูกค้าซื้อซ้ำ หรือโปรโมชั่น'
     if(!n)answer=info
+    else if(/กลุ่ม|cluster|k-means/.test(q))answer=clusters.length?clusters.map(([group,count,,,,,plan])=>group+' · '+count+' ราย '+plan).join(' / '):el('cluster-note').textContent
     else if(/สาขา|branch/.test(q))answer=ranking.map(row=>Object.values(row)).slice(0,5).map(([name,,amount])=>name+' ฿'+fmt(amount)).join(' · ')
     else if(/โปร|promo|rfm/.test(q))answer=groups.map(g=>g.name+' ('+g.count+' ราย) '+g.action).join(' · ')
     else if(/ลูกค้า|ซื้อซ้ำ|customer/.test(q))answer='ซื้ออย่างน้อยสองวัน '+customers.filter(c=>c.days>1).length+' จาก '+customers.length+' ราย · ไม่ซื้ออย่างน้อย 90 วันนับถึงวันขายล่าสุด '+customers.filter(c=>c.lag>=90).length+' ราย'
@@ -38,7 +91,8 @@ function reportOptions(groups){
     ['กลุ่มลูกค้าและโปรโมชั่น',['กลุ่ม','ลูกค้า','ยอดซื้อ (บาท)','เกณฑ์','ข้อเสนอ'],groups.map(g=>[g.name,g.count,g.amount,g.rule,g.action])],
     ['พฤติกรรมการซื้อ (RFM)',['ไอดี','ประเภท','วันจากครั้งล่าสุด','วันซื้อ','ยอดรวม (บาท)','กลุ่ม'],customers.map(c=>[c.code,c.tier,c.lag,c.days,c.spend,c.group])],
     ['สินค้า',['สินค้า','ลูกค้า','ยอดขาย (บาท)','รายการ'],categories.map(Object.values)],
-    ['ยอดขายรายวัน',['วันที่','ยอดขาย (บาท)'],daily.map(r=>[r.day,r.amount])]
+    ['ยอดขายรายวัน',['วันที่','ยอดขาย (บาท)'],daily.map(r=>[r.day,r.amount])],
+    ['กลุ่มจาก K-means',columns,clusters]
   ]
   const pick=el('report-kind')
   if(!pick.options.length)reports.forEach(([title],i)=>pick.add(new Option(title,i)))

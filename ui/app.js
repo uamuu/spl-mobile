@@ -179,6 +179,7 @@ function render(){
   put('account-mode',Workspace.shared?'ฐานข้อมูลกลาง':'เฉพาะเครื่องนี้')
   put('profile-role',data.role==='admin'?'ผู้ดูแลระบบ':'ฝ่ายงาน (Department)')
   for(const node of document.querySelectorAll('[data-page="import"],#accounts')) node.classList.toggle('hidden',data.role!=='admin')
+  el('shared-backup').classList.toggle('hidden',!Workspace.shared||data.role!=='admin')
   if(!Workspace.shared) el('accounts').classList.add('hidden')
   put('total-members',fmt(data.total))
   put('total-revenue','฿'+fmt(summary.revenue))

@@ -104,3 +104,5 @@
 #tier-dialog select{width:100%}
 #tier-dialog button{margin:6px 0}
 #customers-content button{white-space:nowrap}
+
+#shared-export{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
