@@ -131,6 +131,7 @@
                 </button>
 
 
+                <button class="nav-item" data-page="insights"><i data-lucide="chart-line"></i><span>สรุปและถามข้อมูล</span></button>
                 <!-- ANALYTICS -->
 
                 <div class="nav-section-label">
@@ -355,6 +356,7 @@
                                 </option>
 
                             </select>
+                        <select id="tier-filter" aria-label="ระดับสมาชิกสำหรับรายงาน"><option value="">ทุกระดับสมาชิก</option></select>
                         <button class="store-link" data-page="branches"><i data-lucide="store"></i>จัดการสาขา</button>
                     </div>
                     <section id="sales-empty" class="hidden">
@@ -585,7 +587,21 @@
 
                     </div>
 
-                    <div id="customers-content"></div>
+                    <p id="membership-message" role="status"></p>
+                        <dialog class="mapping" id="tier-dialog">
+                          <form id="tier-form">
+                            <h2 id="tier-customer"></h2>
+                            <label>ระดับสมาชิก<select id="tier-edit">
+                              <option value="">ใช้ประเภทล่าสุดจากไฟล์ในช่วงที่เลือก</option>
+                              <option>Gold</option><option>Platinum</option><option>Diamond</option>
+                            </select></label>
+                            <p>ใช้กับลูกค้าไอดีนี้ทุกสาขาและทุกช่วงเวลา โดยคงข้อมูลซื้อเดิม</p>
+                            <p role="alert" id="tier-error"></p>
+                            <button type="button" class="secondary-button" id="tier-cancel">ยกเลิก</button>
+                            <button type="submit" class="primary-button">ยืนยันการเปลี่ยนระดับ</button>
+                          </form>
+                        </dialog>
+                        <div id="customers-content"></div>
 
                 </section>
 
@@ -704,7 +720,7 @@
                         <p id="branch-hint"></p>
                         <div class="fields">
                             <label>เลือกสาขา<select id="edit-branch" required></select></label>
-                            <label>ชื่อใหม่<input id="branch-name" maxlength="200" required autocomplete="off"></label>
+                            <label>รหัสสาขา (ถ้ามี)<input id="branch-code" pattern="[A-Za-z0-9_\-]{1,24}" maxlength="24" placeholder="A–Z, 0–9, _ หรือ -"></label><label>ชื่อใหม่<input id="branch-name" maxlength="200" required autocomplete="off"></label>
                         </div>
                         <button type="submit" class="primary-button">บันทึกชื่อสาขา</button>
                         <p id="branch-status" role="status"></p>
@@ -723,11 +739,10 @@
                     </div>
                     <div class="panel">
                         <p>ไอดีลูกค้า · ประเภทลูกค้า · ช่วงที่ซื้อ · สินค้าที่ซื้อ · ราคา · สาขา</p>
-                        <p>ตัวอย่าง 00123 · VIP · 2026-12-27 14:30 · รองเท้าวิ่ง · 1590.50 · สยาม</p>
                         <p>ใช้ไอดีแบบข้อความเพื่อเก็บเลขศูนย์ด้านหน้า ระบุวันที่ ค.ศ. หรือ พ.ศ. เวลาไม่บังคับ ราคาคือยอดต่อแถวเป็นบาท</p>
                         <p>ใช้ชีตแรกของ Excel (.xlsx) หรือ CSV UTF-8 ไม่เกิน 10 MB และ 50,000 รายการ</p>
-                        <p>ครั้งแรกจะแสดงข้อมูลจริงแยกจากชุดจำลอง ครั้งต่อไปให้เพิ่มเฉพาะรายการใหม่ ระบบกันซ้ำเฉพาะชุดที่เหมือนกันทั้งชุด</p>
-                        <br><input type="file" id="purchase-file" accept=".xlsx,.csv" aria-label="เลือกไฟล์ข้อมูลซื้อ">
+                        <p>ให้เพิ่มเฉพาะรายการใหม่ ระบบกันซ้ำเฉพาะชุดที่เหมือนกันทั้งชุด</p>
+                        <label><input type="checkbox" id="manual-map"> จับคู่คอลัมน์เอง</label><br><input type="file" id="purchase-file" accept=".xlsx,.csv" aria-label="เลือกไฟล์ข้อมูลซื้อ">
                         <p role="status" id="import-status"></p>
                         <div id="preview-content"></div>
                         <button class="primary-button hidden" id="save-import">ยืนยันนำเข้า</button>
@@ -738,16 +753,69 @@
                         <div id="batches"></div>
                     </div>
                 </section>
+                <section class="app-page" id="page-insights">
+                    <h1>สรุปและถามข้อมูล</h1>
+                    <div class="insight">
+                      <h2>คำนวณในเครื่อง</h2>
+                      <p id="local-summary"></p>
+                      <form id="ask-local" class="branch-tools">
+                        <input id="local-question" maxlength="200" placeholder="ถามยอดขาย สาขา ลูกค้า หรือโปรโมชัน" aria-label="คำถาม" required>
+                        <button>ถามจากข้อมูลที่เลือก</button>
+                      </form>
+                      <p id="local-answer" role="status"></p>
+                    </div>
+                    <div class="insight" id="gemini-panel" hidden>
+                      <h2>Gemini</h2>
+                      <p id="gemini-state" role="status">ยังไม่ได้ตรวจการเชื่อมต่อ</p>
+                      <button class="secondary-button" id="gemini-check">ตรวจสถานะ</button>
+                      <p>ใช้สถิติรวมทุกสาขาและทุกช่วงเวลาจากไฟล์ที่เปิดใช้ ต้องมีลูกค้าอย่างน้อย 5 ราย ระบบจะไม่ส่งคำถามที่พิมพ์ ชื่อ หรือไอดีลูกค้า</p>
+                      <div class="branch-tools">
+                        <select id="gemini-topic" aria-label="หัวข้อ">
+                          <option value="summary">สรุปรายงาน</option><option value="rfm">กลุ่มลูกค้า RFM</option><option value="trend">เปรียบเทียบยอดขาย 28 วัน</option><option value="customers">พฤติกรรมลูกค้า</option>
+                          <option value="promotion">แนะนำโปรโมชั่น</option><option value="branches">ภาพรวมสาขา</option>
+                        </select>
+                        <button id="gemini-request">ขอคำอธิบายจาก Gemini</button>
+                      </div>
+                      <p id="gemini-source"></p>
+                      <button id="gemini-save" class="secondary-button" hidden>ดาวน์โหลดสรุปพร้อมที่มา</button>
+                      <p id="gemini-answer" role="status"></p>
+                    </div>
+                </section>
                 <section class="app-page" id="page-reports">
                     <h1>รายงานยอดซื้อรายสาขา</h1><a class="text-button" href="reader.html">เปิดไฟล์รายงานแยกต่างหาก</a>
                     <p>แสดงข้อมูลตามตัวกรองบนหน้าภาพรวมระบบ</p>
-                    <button class="primary-button" id="export">ดาวน์โหลด CSV</button>
+                    <button class="primary-button" id="export">CSV สรุปสาขาสำหรับเครื่องอ่าน</button>
+                    <section class="insight">
+                        <h2>เลือกรายงาน</h2>
+                        <p id="report-range"></p>
+                        <p id="sales-average"></p>
+                        <p id="outlook"></p>
+                        <div class="branch-tools">
+                          <select id="report-kind" aria-label="ชนิดรายงาน"></select>
+                          <button id="report-csv">CSV</button>
+                          <button id="report-xlsx" hidden>Excel</button>
+                          <button id="report-print">พิมพ์ / PDF</button>
+                        </div>
+                        <p id="report-limit"></p>
+                    </section>
                     <div id="report-content"></div>
                 </section>
                 <section class="app-page" id="page-settings">
                     <h1>ตั้งค่าระบบ</h1><p id="connect-note">บัญชีนี้เก็บข้อมูลเฉพาะเครื่อง ควรเก็บไฟล์ต้นฉบับไว้เสมอ</p><button id="logout-extra" class="secondary-button">ออกจากระบบ</button>
-                    <label><input type="checkbox" id="hide-demo"> ซ่อนข้อมูลตัวอย่าง</label>
-                    <h2>ธีม</h2>
+                    <div class="branch-tools"><label>ภาษาเมนู / Navigation
+                    <select id="language"><option value="th">ไทย</option><option value="en">English</option></select></label></div>
+                    <details class="insight"><summary>การแจ้งเตือน</summary><ul id="notices"></ul></details>
+                    <section id="personal-backups" hidden>
+  <h2>สำรองข้อมูลเฉพาะเครื่อง</h2>
+  <p>เก็บไฟล์พร้อมรหัสที่ใช้ ณ วันที่สำรองแยกจากกัน เมื่อเปลี่ยนเครื่องให้สร้างบัญชีเฉพาะเครื่องก่อนกู้คืน</p>
+  <button class="secondary-button" id="backup-file">ดาวน์โหลดไฟล์เข้ารหัส</button>
+  <form id="restore-file" class="branch-tools">
+    <input type="file" accept=".spl" id="backup-source" aria-label="ไฟล์สำรอง" required>
+    <input type="password" id="backup-secret" placeholder="รหัสเมื่อสำรอง" autocomplete="off" required>
+    <button>กู้คืนข้อมูล</button>
+  </form>
+  <p role="status" id="backup-message"></p>
+</section><h2>ธีม</h2>
                     <select id="themes" aria-label="Theme"></select>
                     <div class="insight">
                         <label for="font-size">ขนาดตัวอักษร · Mitr</label>
@@ -791,7 +859,7 @@
     <dialog id="new-store" aria-labelledby="store-title">
         <form id="store-form">
             <h2 id="store-title">เพิ่มสาขา</h2>
-            <label for="store-name">ชื่อสาขา</label>
+            <label>รหัสสาขา (ถ้ามี)<input id="store-code" pattern="[A-Za-z0-9_\-]{1,24}" maxlength="24" placeholder="A–Z, 0–9, _ หรือ -"></label><label for="store-name">ชื่อสาขา</label>
             <input id="store-name" placeholder="เช่น เซ็นทรัล ลาดพร้าว" required maxlength="200" autocomplete="off" autofocus>
             <p id="store-help"></p>
             <p id="store-error" role="alert"></p>
@@ -803,10 +871,13 @@
 <script defer src="vendor/supabase-js.min.js"></script>
 <script defer src="cloud-config.js"></script>
 <script defer src="vault.js"></script>
+<script defer src="ui/columns.js"></script>
 <script defer src="ui/sheet.js"></script>
 <script defer src="workspace.js"></script>
+<script defer src="ui/summary.js"></script>
 <script defer src="ui/analytics.js"></script>
 <script defer src="ui/branches.js"></script>
+<script defer src="ui/management.js"></script>
 <script defer src="ui/app.js"></script>
 <script defer src="ui/import.js"></script>
 <script defer src="ui/settings.js"></script>

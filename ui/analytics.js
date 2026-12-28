@@ -47,7 +47,8 @@ function compareSales(){
 function showInsights(){
   const asOf=data.daily.at(-1)?.day
   const groups=classify(data.customers,asOf)
-  const scope=[data.imported?'ข้อมูลนำเข้า':'ข้อมูลจำลอง',branch.selectedOptions[0].text.trim(),period.selectedOptions[0].text.trim(),asOf?'ถึง '+asOf:'ไม่มีรายการ'].join(' · ')
+  reportOptions(groups)
+  const scope=[data.imported?'ข้อมูลนำเข้า':'ข้อมูลจำลอง',branch.selectedOptions[0].text.trim(),period.selectedOptions[0].text.trim(),tierFilter.selectedOptions[0].text,asOf?'ถึง '+asOf:'ไม่มีรายการ'].join(' · ')
   put('scope',scope)
   put('rfm-note',scope+' · นับระยะห่างจากวันซื้อสุดท้ายในชุดข้อมูล ความถี่นับวันซื้อที่ต่างกัน และยอดรวมเป็นบาท')
   table('rfm',['กลุ่ม','ลูกค้า','ยอดรวม (บาท)','เฉลี่ยต่อวันซื้อ (บาท)'],groups.map(g=>[g.name,g.count,g.amount,g.amount/g.days]))

@@ -2,12 +2,24 @@ const picker=el('purchase-file')
 const saveImport=el('save-import')
 let pendingImport
 const sendImport=confirm=>Workspace.upload(pendingImport.file,confirm)
+const dropArea=picker.parentElement
+dropArea.ondragover=e=>e.preventDefault()
+dropArea.ondrop=e=>{
+  e.preventDefault()
+  if(picker.disabled||e.dataTransfer.files.length!==1)return
+  picker.files=e.dataTransfer.files
+  picker.onchange()
+}
 picker.onchange=async()=>{
+  el('validation-errors')?.remove()
   saveImport.classList.add('hidden')
   el('preview-content').replaceChildren()
   const file=picker.files[0]
   if(!file) return put('import-status','')
   if(file.size>10*1024*1024) return put('import-status','ไฟล์ใหญ่กว่า 10 MB')
+  const progress=document.createElement('progress')
+  progress.setAttribute('aria-label','ตรวจไฟล์')
+  picker.after(progress)
   picker.disabled=true
   put('import-status','กำลังตรวจข้อมูล…')
   try{
@@ -16,9 +28,27 @@ picker.onchange=async()=>{
     pendingImport.confirm=result.batch
     table('preview',result.headers,result.sample)
     put('import-status','พบ '+fmt(result.count)+' รายการ รวม '+fmt(result.total)+' บาท · ตัวอย่าง '+result.sample.length+' รายการแรก')
+    if(result.added?.length)el('import-status').append(' · เมื่อยืนยันจะเพิ่มสาขา '+result.added.join(', '))
     saveImport.classList.remove('hidden')
-  }catch(e){put('import-status',e.message)}
-  finally{picker.disabled=false}
+  }catch(e){
+    put('import-status',e.message)
+    if(e.issues){
+      const button=document.createElement('button')
+      button.id='validation-errors'
+      button.className='secondary-button'
+      button.textContent='ดาวน์โหลดข้อผิดพลาด CSV'
+      button.onclick=()=>{
+        const a=document.createElement('a')
+        const lines=['แถว,สาเหตุ',...e.issues.map(row=>row.join(','))]
+        a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv'}))
+        a.download='SPL-errors.csv'
+        a.click()
+        setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+      }
+      el('import-status').after(button)
+    }
+  }
+  finally{progress.remove();picker.disabled=false}
 }
 saveImport.onclick=async()=>{
   picker.disabled=saveImport.disabled=true
@@ -30,6 +60,7 @@ saveImport.onclick=async()=>{
     el('preview-content').replaceChildren()
     saveImport.classList.add('hidden')
     branch.length=1
+    tierFilter.value=''
     period.value=branch.value='all'
     search.value=''
     await refresh()

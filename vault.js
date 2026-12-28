@@ -64,5 +64,23 @@ const Vault=(()=>{
     const salt=crypto.getRandomValues(new Uint8Array(16))
     await save({salt,key:await keyFor(password,salt),rev:session.rev},session.state)
   }
-  return {open,save,change,exists:async()=>!!await read()}
+  async function backup(session){
+    if(!session)throw Error('401')
+    const entry=await read()
+    if(session.rev!==entry.rev)throw Error('412')
+    return new Blob(['SPL1',entry.salt,entry.iv,entry.value],{type:'application/octet-stream'})
+  }
+  async function restore(session,file,password){
+    if(!session||file.size>128*1024*1024||file.size<48)throw Error('400')
+    const bytes=await file.arrayBuffer()
+    if(new TextDecoder().decode(bytes.slice(0,4))!=='SPL1')throw Error('400')
+    const key=await keyFor(password,bytes.slice(4,20))
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(20,32)},key,bytes.slice(32))
+    const state=JSON.parse(new TextDecoder().decode(plain))
+    if(!Array.isArray(state.files)||!Array.isArray(state.branches)||state.role!=='admin'||!state.aliases)throw Error('400')
+    state.username=session.state.username
+    state.events=[{stamp:new Date().toISOString(),username:state.username,action:'restore',detail:file.name},...(state.events||[])].slice(0,100)
+    await save(session,state)
+  }
+  return {backup,restore,open,save,change,exists:async()=>!!await read()}
 })()

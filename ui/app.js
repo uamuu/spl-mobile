@@ -104,16 +104,71 @@ search.type='search'
 const prev=document.createElement('button'),next=document.createElement('button')
 prev.textContent='← ก่อนหน้า'
 next.textContent='ถัดไป →'
+const tierFilter=el('tier-filter')
+tierFilter.onchange=refresh
+const tierDialog=el('tier-dialog')
+el('tier-cancel').onclick=()=>tierDialog.close()
+function memberText(th,en){return el('language').value==='en'?en:th}
+function editTier(customer){
+  const select=el('tier-edit')
+  select.value=customer.manual||''
+  select.options[0].text=memberText('ใช้ประเภทล่าสุดจากไฟล์ในช่วงที่เลือก','Use latest imported type in selection')
+  el('tier-cancel').textContent=memberText('ยกเลิก','Cancel')
+  el('tier-form').querySelector('[type=submit]').textContent=memberText('ยืนยันการเปลี่ยนระดับ','Confirm membership change')
+  el('tier-form').querySelector('label').firstChild.nodeValue=memberText('ระดับสมาชิก','Membership level')
+  el('tier-form').querySelector('p').textContent=memberText('ใช้กับไอดีนี้ทุกสาขาและทุกช่วงเวลา โดยคงข้อมูลซื้อเดิม','Applies across all branches and dates. Purchase history stays unchanged.')
+  put('tier-customer',memberText('ลูกค้า ','Customer ')+customer.code+' · '+customer.tier)
+  put('tier-error','')
+  tierDialog.showModal()
+  el('tier-form').onsubmit=async e=>{
+    e.preventDefault()
+    const submit=e.currentTarget.querySelector('[type=submit]')
+    const tier=select.value
+    if(tier===(customer.manual||''))return tierDialog.close()
+    submit.disabled=select.disabled=el('tier-cancel').disabled=true
+    try{
+      await api('membership',{code:customer.code,tier,previous:customer.manual||''})
+      tierDialog.close()
+      membership.value=tierFilter.value=''
+      await refresh()
+      put('membership-message','บันทึกระดับสมาชิก '+customer.code+' แล้ว')
+    }catch(error){
+      put('tier-error',error.message==='412'?'ข้อมูลเปลี่ยนแล้ว โปรดโหลดหน้าใหม่':'บันทึกไม่ได้ กรุณาตรวจสอบสิทธิ์และการเชื่อมต่อ')
+    }finally{submit.disabled=select.disabled=el('tier-cancel').disabled=false}
+  }
+}
+const membership=document.createElement('select')
+membership.setAttribute('aria-label','ระดับสมาชิก')
+membership.onchange=()=>search.oninput()
 const groupFilter=document.createElement('select')
 groupFilter.add(new Option('ทุกกลุ่ม RFM',''))
 groupFilter.onchange=()=>search.oninput()
-el('customers-content').before(search,groupFilter,prev,next)
+el('customers-content').before(search,membership,groupFilter,prev,next)
 function customers(){
+  membership.options[0].text=memberText('ทุกระดับสมาชิก','All levels')
+  search.placeholder=memberText('ค้นหาไอดีหรือประเภทลูกค้า','Find customer ID or level')
+  groupFilter.options[0].text=memberText('ทุกกลุ่ม RFM','All RFM segments')
+  prev.textContent=memberText('← ก่อนหน้า','← Previous')
+  next.textContent=memberText('ถัดไป →','Next →')
   const term=search.value.toLowerCase()
-  const items=data.customers.filter(c=>(!groupFilter.value||c.group===groupFilter.value)&&(c.code+' '+c.tier).toLowerCase().includes(term))
+  const items=data.customers.filter(c=>(!membership.value||membership.value===c.tier)&&(!groupFilter.value||c.group===groupFilter.value)&&(c.code+' '+c.tier).toLowerCase().includes(term))
   prev.disabled=!page
   next.disabled=(page+1)*50>=items.length
-  table('customers',['ไอดีลูกค้า','ประเภทลูกค้า','กลุ่ม','วันนับจากการซื้อล่าสุดในชุดข้อมูล','จำนวนวันที่ซื้อ','ยอดซื้อ (บาท)','ซื้อครั้งล่าสุด'],items.slice(page*50,page*50+50).map(c=>[c.code,c.tier,c.group,c.lag,c.days,c.spend,c.last]))
+  table('customers',el('language').value==='en'?['Customer ID','Level','Segment','Days since last purchase','Purchase days','Sales (THB)','Last purchase']:['ไอดีลูกค้า','ประเภทลูกค้า','กลุ่ม','วันนับจากการซื้อล่าสุดในชุดข้อมูล','จำนวนวันที่ซื้อ','ยอดซื้อ (บาท)','ซื้อครั้งล่าสุด'],items.slice(page*50,page*50+50).map(c=>[c.code,c.tier,c.group,c.lag,c.days,c.spend,c.last]))
+  const grid=el('customers-content').querySelector('table')
+  if(data.role==='admin'&&items.length){
+    const th=document.createElement('th')
+    th.textContent=memberText('ระดับสมาชิก','Membership')
+    grid.tHead.rows[0].append(th)
+    for(const [i,c] of items.slice(page*50,page*50+50).entries()){
+      const button=document.createElement('button')
+      button.className='secondary-button'
+      button.textContent=c.manual?memberText('แก้ระดับ','Edit level'):memberText('กำหนดระดับ','Set level')
+      button.setAttribute('aria-label',memberText('แก้ระดับสมาชิก ','Edit membership ')+c.code)
+      button.onclick=()=>editTier(c)
+      grid.tBodies[0].rows[i].insertCell().append(button)
+    }
+  }
 }
 search.oninput=()=>{page=0;customers()}
 prev.onclick=()=>{page--;customers()}
@@ -122,7 +177,7 @@ function render(){
   const {summary,trend,tiers,ranking,offers,categories}=data
   put('profile-name',data.username)
   put('account-mode',Workspace.shared?'ฐานข้อมูลกลาง':'เฉพาะเครื่องนี้')
-  put('profile-role',data.role==='admin'?'ผู้ดูแลระบบ':'ผู้ดูรายงาน')
+  put('profile-role',data.role==='admin'?'ผู้ดูแลระบบ':'ฝ่ายงาน (Department)')
   for(const node of document.querySelectorAll('[data-page="import"],#accounts')) node.classList.toggle('hidden',data.role!=='admin')
   if(!Workspace.shared) el('accounts').classList.add('hidden')
   put('total-members',fmt(data.total))
@@ -148,7 +203,24 @@ function render(){
   table('segmentation',['ประเภทลูกค้า','สมาชิกที่ซื้อ'],tiers.map(Object.values))
   table('report',['สาขา','สมาชิก','ยอดซื้อ (บาท)','รายการ'],ranking.map(Object.values))
   renderBranchEditor()
+  const prior=membership.value
+  membership.replaceChildren(new Option('ทุกระดับสมาชิก',''))
+  for(const tier of new Set(data.customers.map(c=>c.tier)))membership.add(new Option(tier,tier))
+  membership.value=Array.from(membership.options).some(o=>o.value===prior)?prior:''
   showInsights()
+  const notices=el('notices')
+  notices.replaceChildren()
+  function notice(text){
+    const li=document.createElement('li')
+    li.textContent=text
+    notices.append(li)
+  }
+  if(!summary.active)notice('ยังไม่มีรายการตามตัวกรองที่เลือก')
+  else notice('วันที่ซื้อล่าสุดในชุดที่เลือก '+data.daily.at(-1).day)
+  const dormant=data.customers.filter(c=>c.lag>=90).length
+  if(dormant)notice('ไม่พบการซื้ออย่างน้อย 90 วันถึงวันขายล่าสุด '+fmt(dormant)+' ราย')
+  const closed=data.branches.filter(b=>['inactive','deleted'].includes(b.status)).length
+  if(closed)notice('ปิดใช้งานหรืออยู่ในถังขยะ '+closed+' สาขา')
   search.oninput()
 }
 el('export').onclick=()=>{
@@ -162,9 +234,13 @@ el('export').onclick=()=>{
 async function refresh(){
   const current=++version
   try{
-    const result=await api('dashboard?'+new URLSearchParams({branch:branch.value,period:period.value,demo:hideDemo.checked?'off':'on'}))
+    const result=await api('dashboard?'+new URLSearchParams({branch:branch.value,period:period.value,tier:tierFilter.value,demo:'off'}))
     if(current!==version) return
     data=result
+    const activeTier=tierFilter.value
+    tierFilter.length=1
+    for(const t of new Set([...(data.tierOptions||[]),activeTier]))if(t)tierFilter.add(new Option(t,t))
+    tierFilter.value=activeTier
     const selected=branch.value
     branch.length=1
     for(const b of data.branches) branch.add(new Option(b.name,b.id))
@@ -190,12 +266,4 @@ branch.onchange=()=>{
   branch.value=branch.dataset.current||'all'
   openStore()
 }
-const hideDemo=el('hide-demo')
-hideDemo.checked=localStorage.getItem('hideDemo')==='yes'
-hideDemo.onchange=()=>{
-  localStorage.setItem('hideDemo',hideDemo.checked?'yes':'no')
-  branch.length=1
-  branch.value='all'
-  refresh()
-}
-document.addEventListener('DOMContentLoaded',async()=>{try{await Workspace.init(); await refresh()}catch{screen(false);put('login-error','เปิดพื้นที่เก็บข้อมูลไม่ได้ ลองใช้เบราว์เซอร์ปกติ')}})
+document.addEventListener('DOMContentLoaded',async()=>{try{await Workspace.init(); await refresh()}catch{screen(false);put('login-error','เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตหรือเลือกโหมดเฉพาะเครื่อง')}})

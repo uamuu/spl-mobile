@@ -73,3 +73,34 @@
   .empty-actions {flex-direction:column;gap:12px}
   #page-dashboard .kpi-header>span {font-size:.82rem}
 }
+
+#store-list .branch-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid #8795aa44}
+.branch-tools label,.branch-tools p{flex:1 1 100%;overflow-wrap:anywhere}
+.branch-tools input[type=checkbox]{width:20px;height:20px;vertical-align:middle;margin-right:10px}
+.branch-tools :is(input:not([type=checkbox]),select,button),.mapping select,#branch-code,#store-code{max-width:100%;min-width:0;min-height:44px;font:inherit;color:inherit;background:transparent;border:1px solid #8795aa88;border-radius:10px;padding:8px}
+.branch-tools button[hidden]{display:none}
+.branch-tools button:disabled{opacity:.45}
+#store-list details{padding:16px 0;overflow-wrap:anywhere}
+.mapping{width:min(92vw,520px);max-height:85dvh;margin:auto;padding:24px;border:0;border-radius:18px}
+.mapping label{display:grid;gap:4px;margin-bottom:10px}
+.mapping::backdrop{background:#07172d99}
+
+#page-reports .branch-tools{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+#page-reports [hidden]{display:none}
+@media print{
+  body,html,#app-screen,.main-content,#page-reports,.table-wrapper{height:auto!important;overflow:visible!important;color:black!important;background:white!important;margin:0!important;padding:0!important}
+  body *{visibility:hidden}
+  #page-reports,#page-reports *{visibility:visible;color:black!important;background:white!important}
+  #page-reports{position:absolute;inset:0;width:100%}
+  #page-reports :is(button,select,a,#report-limit){display:none!important}
+  #page-reports table{min-width:0;width:100%;font-size:10pt}
+  #page-reports td,#page-reports th{white-space:normal;overflow-wrap:anywhere}
+}
+
+#page-insights .branch-tools,#restore-file{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0} #local-question{flex:1 1 260px} #gemini-answer{white-space:pre-line} #page-insights [hidden],#personal-backups[hidden]{display:none}
+
+@media(min-width:900px){.sales-filters{grid-template-columns:repeat(3,minmax(0,1fr)) auto}}
+#tier-dialog{background:var(--surface);color:var(--text);overflow-wrap:anywhere}
+#tier-dialog select{width:100%}
+#tier-dialog button{margin:6px 0}
+#customers-content button{white-space:nowrap}

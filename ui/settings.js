@@ -58,3 +58,31 @@ async function loadViewers(){
     }
   }catch{put('viewer-status','โหลดรายชื่อไม่ได้')}
 }
+
+const language=el('language')
+const vocabulary={
+  'ภาพรวมระบบ':'Dashboard','ข้อมูลลูกค้า':'Customer records','สรุปและถามข้อมูล':'Insights',
+  'พฤติกรรมลูกค้า':'Customer behavior','การแบ่งกลุ่มลูกค้า':'Customer segments',
+  'วิเคราะห์พฤติกรรมลูกค้า':'Customer behavior','วิเคราะห์โปรโมชั่น':'Promotion analysis',
+  'จัดการสาขา':'Manage branches','นำเข้าข้อมูลซื้อ':'Import purchases','รายงาน':'Reports',
+  'ตั้งค่าระบบ':'Settings','ยอดขาย':'Sales','สาขา':'Branches','รายงานยอดซื้อรายสาขา':'Sales reports',
+  'ภาพรวม':'Home','ลูกค้า':'Customers','โปรโมชั่น':'Offers','นำเข้า':'Import','ตั้งค่า':'Settings',
+  'สมาชิกทั้งหมด':'Members','ยอดซื้อรวม':'Total sales','สมาชิกที่มีการซื้อ':'Buying members',
+  'ซื้ออย่างน้อย 2 วัน':'Bought on 2+ days','ธีม':'Theme','การแจ้งเตือน':'Notifications',
+  'ทุกระดับสมาชิก':'All membership levels','เลือกรายงาน':'Report options','ทุกสาขา':'All branches','ทุกช่วงเวลา':'All dates',
+  '7 วันล่าสุด':'Last 7 days','30 วันล่าสุด':'Last 30 days','90 วันล่าสุด':'Last 90 days'
+}
+const menuText=Array.from(document.querySelectorAll('.nav-item span,.mobile-nav-item span,.kpi-header span,.app-page h1,.app-page h2,#page-settings summary,#branch-filter option:first-child,#period-filter option,#tier-filter option:first-child')).map(n=>[n,n.textContent.trim()]).filter(([,t])=>Object.hasOwn(vocabulary,t))
+language.onchange=()=>{
+  const en=language.value==='en'
+  localStorage.setItem('spl-nav-language',language.value)
+  for(const [node,th] of menuText){
+    node.textContent=en?vocabulary[th]:th
+    node.lang=language.value
+  }
+  if(data)customers()
+  const active=document.querySelector('.nav-item.active span')
+  if(active)put('breadcrumb-current',active.textContent)
+}
+language.value=localStorage.getItem('spl-nav-language')==='en'?'en':'th'
+language.onchange()

@@ -69,6 +69,27 @@ function parse(grid){
 
   return items
 }
+function validate(grid){
+  if(grid.length>50001)throw Error('เปิดได้สูงสุด 50,000 รายการต่อไฟล์')
+  const valid=[],issues=[]
+  for(let i=1;i<grid.length;i++){
+    const row=grid[i]
+    const missing=headers.filter((_,j)=>!String(row[j]??'').trim())
+    let reason=missing.length?'ขาด '+missing.join(' / '):!day(row[2])?'วันที่หรือเวลาไม่ถูกต้อง':''
+    if(!reason)try{
+      const [r]=parse([headers,row])
+      valid.push([r.id,r.tier,r.date,r.item,r.amount,r.branch])
+    }catch{reason='ตรวจสอบราคา ไอดี ความยาวข้อความ หรือสูตร Excel'}
+    if(reason)issues.push([grid.lineNumbers[i-1],reason])
+  }
+  if(issues.length){
+    const error=Error('ไม่บันทึกทั้งไฟล์ · พบ '+issues.length+' แถวที่ต้องแก้ เริ่มที่แถว '+issues[0][0]+' '+issues[0][1])
+    error.issues=issues
+    throw error
+  }
+  if(!valid.length)throw Error('ไม่มีรายการซื้อในไฟล์')
+  return valid
+}
 async function excel(){
   if(!window.ExcelJS)await new Promise((ok,fail)=>{
     const script=document.createElement('script')
@@ -96,12 +117,15 @@ async function read(file){
     else if(/\.xlsx$/i.test(file.name)){
       const book=await excel()
       await book.xlsx.load(bytes)
-      const sheet=book.worksheets[0]
-      if(!sheet||sheet.rowCount>50001)throw Error('ตรวจสอบจำนวนแถวในชีตแรก')
+      const names=book.worksheets.map(w=>w.name)
+      const [index]=names.length>1?await Columns.choose('เลือกชีต',[{name:'ชีต',values:names,index:0}]):[0]
+      const sheet=book.worksheets[index]
+      if(!sheet||sheet.rowCount>50001)throw Error('ตรวจสอบจำนวนแถวในชีตนี้')
       grid=[]
       sheet.eachRow((row,n)=>{grid[n-1]=row.values.slice(1)})
     }else throw Error('เลือกไฟล์ .xlsx หรือ .csv')
-    return parse(grid).map(r=>[r.id,r.tier,r.date,r.item,r.amount,r.branch])
+    grid=await Columns.map(grid,headers,document.getElementById('manual-map').checked)
+    return validate(grid)
 }
-return {headers,read,template}
+return {headers,read,template,excel}
 })()

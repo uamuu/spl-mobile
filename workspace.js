@@ -1,15 +1,12 @@
 'use strict'
 const Workspace=(()=>{
-  const config=location.search.includes('personal=1')?null:window.SPL_CLOUD
+  const personal=new URLSearchParams(location.search).get('personal')==='1'
+  const config=personal?null:window.SPL_CLOUD
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
   const cloud=config?.url?window.supabase.createClient(config.url,config.key,{auth:{storage:sessionStorage,storageKey:'spl-mobile-auth'}}):null
   const $=id=>document.getElementById(id)
   const error=n=>{throw new Error(String(n))}
   let local=null,setup=false,preview=null
-  const demo=()=>[
-    ['00001','VIP',9,'รองเท้าวิ่ง',249000,'สยาม'],['00002','สมาชิก',7,'เสื้อกีฬา',75000,'บางนา'],
-    ['00001','VIP',1,'ถุงเท้า',18000,'สยาม'],['00003','สมาชิก',4,'เสื้อกีฬา',75000,'บางนา'],
-    ['00001','VIP',3,'เสื้อกีฬา',75000,'บางนา'],['00004','สมาชิก',101,'หมวก',35000,'สยาม']
-  ].map(([id,tier,ago,item,price,branch])=>[id,tier,new Date(Date.now()-ago*86400000).toISOString().slice(0,10)+'T12:00:00',item,price,branch])
   function group(map,key,id,cents){
     if(!map.has(key))map.set(key,{name:key,ids:new Set(),amount:0,orders:0})
     const value=map.get(key)
@@ -18,18 +15,32 @@ const Workspace=(()=>{
   function dashboard(state,query){
     const {branches,aliases,files,username,role}=state
     const selected=query.get('branch'),period=query.get('period')
-    const example=!branches.length&&!files.length&&query.get('demo')!=='off'
-    const list=example?[{id:1,name:'สยาม'},{id:2,name:'บางนา'}]:branches
+    const list=branches.map(b=>({...b,status:b.status||'active',links:0,customers:new Set(),sales:0}))
+    const index=new Map(list.map(b=>[b.id,b]))
     const names=new Map(list.map(b=>[b.id,b.name]))
     const start=period==='all'?'':new Date(Date.now()+25200000-(+period-1)*86400000).toISOString().slice(0,10)
     const stores=new Map(),items=new Map(),people=new Map(),daily=new Map(),months=new Map(),tiers=new Map(),ids=new Set()
-    let revenue=0
-    for(const file of example?[{entries:demo(),enabled:true}]:files){
-      if(!file.enabled)continue
-      for(const [code,tier,time,item,cents,source] of file.entries){
-        ids.add(code)
-        const key=example?list.find(b=>b.name===source).id:aliases[source.toLowerCase()]
+    const overrides=new Map(Object.entries(state.membership||{}))
+    const current=new Map()
+    const target=query.get('tier')
+    for(const file of files)if(file.enabled){
+      for(const [code,tier,time,,,source] of file.entries){
+        const key=aliases[source.trim().toLowerCase()]
         if(time<start||(selected!=='all'&&selected!==String(key)))continue
+        if(!current.has(code)||time>=current.get(code).time)current.set(code,{time,tier:overrides.get(code)||tier})
+      }
+    }
+    const tierOptions=[...new Set(Array.from(current.values(),v=>v.tier))].sort()
+    let revenue=0
+    for(const file of files){
+      for(const [code,tier,time,item,cents,source] of file.entries){
+        const key=aliases[source.trim().toLowerCase()]
+        const store=index.get(key)
+        if(store){store.links++;store.sales+=cents;store.customers.add(code)}
+        if(!file.enabled)continue
+        ids.add(code)
+        if(time<start||(selected!=='all'&&selected!==String(key)))continue
+        if(target&&current.get(code)?.tier!==target)continue
         const day=time.slice(0,10),bucket=start?day:day.slice(0,7)
         daily.set(day,(daily.get(day)||0)+cents)
         months.set(bucket,(months.get(bucket)||0)+cents)
@@ -43,11 +54,13 @@ const Workspace=(()=>{
       }
     }
     const customers=Array.from(people.values(),p=>{
+      const manual=overrides.get(p.code)||''
+      p.tier=manual||p.tier
       tiers.set(p.tier,(tiers.get(p.tier)||0)+1)
-      return {code:p.code,tier:p.tier,orders:p.orders,spend:p.cents/100,days:p.dates.size,last:p.last.slice(0,10)}
+      return {code:p.code,manual,tier:p.tier,orders:p.orders,spend:p.cents/100,days:p.dates.size,last:p.last.slice(0,10)}
     }).sort((a,b)=>b.spend-a.spend)
     const ranked=map=>Array.from(map.values(),x=>({name:x.name,members:x.ids.size,amount:x.amount/100,orders:x.orders})).sort((a,b)=>b.amount-a.amount)
-    return {username,role,imported:!example,branches:list,total:ids.size,customers,
+    return {username,role,tierOptions,imported:true,aliases,branches:list.map(({customers,...b})=>({...b,members:customers.size})),total:ids.size,customers,
       summary:{active:people.size,repeat:customers.filter(p=>p.days>1).length/(people.size||1),revenue:revenue/100},
       ranking:ranked(stores),categories:ranked(items),offers:[],
       daily:[...daily].sort().map(([day,n])=>({day,amount:n/100})),
@@ -58,6 +71,7 @@ const Workspace=(()=>{
     const result=await cloud.rpc('spl_api',{op,payload})
     if(result.error){
       const e=result.error
+      if(['inactive','linked'].includes(e.message))error(e.message)
       error(e.code==='23505'?409:e.code==='42501'||result.status===401?401:e.message==='stale'?412:400)
     }
     return result.data
@@ -103,8 +117,9 @@ const Workspace=(()=>{
   function register(state,name){
     const key=name.toLowerCase()
     if(Object.hasOwn(state.aliases,key))return state.aliases[key]
-    const id=state.branches.length+1
-    state.branches.push({id,name})
+    const id=state.nextBranch||state.branches.reduce((n,b)=>Math.max(n,b.id+1),1)
+    state.nextBranch=id+1
+    state.branches.push({id,name,status:'active'})
     Object.defineProperty(state.aliases,key,{value:id,writable:true,enumerable:true,configurable:true})
     return id
   }
@@ -126,9 +141,38 @@ const Workspace=(()=>{
     if(path==='imports'&&!body)return local.state.files.map(({entries,...meta})=>meta).reverse()
     const state=structuredClone(local.state)
     let result={ok:true}
-    if(path==='branches'){
+    if(path==='events')return state.events||[]
+    const code=body.code?.trim().toUpperCase()||''
+    if(['branches','branches/rename'].includes(path)&&code){
+      if(!/^[A-Z0-9_-]{1,24}$/.test(code))error(400)
+      if(state.branches.some(b=>b.id!==body.id&&b.code===code))error(409)
+    }
+    if(path==='membership'){
+      const values=new Map(Object.entries(state.membership||{}))
+      if(!state.files.some(f=>f.enabled&&f.entries.some(r=>r[0]===body.code)))error(404)
+      if((values.get(body.code)||'')!==body.previous)error(412)
+      if(!['','Gold','Platinum','Diamond'].includes(body.tier))error(400)
+      if(body.tier)values.set(body.code,body.tier)
+      else values.delete(body.code)
+      state.membership=Object.fromEntries(values)
+    }else if(path==='branches/status'){
+      const targets=state.branches.filter(b=>body.ids.includes(b.id))
+      if(!targets.length||targets.length!==body.ids.length)error(412)
+      if(body.status==='purge'){
+        if(targets.some(b=>b.status!=='deleted')||state.files.some(f=>f.entries.some(r=>body.ids.includes(state.aliases[r[5].trim().toLowerCase()]))))error('linked')
+        state.branches=state.branches.filter(b=>!body.ids.includes(b.id))
+        for(const k of Object.keys(state.aliases))if(body.ids.includes(state.aliases[k]))delete state.aliases[k]
+      }else{
+        if(!['active','inactive','deleted'].includes(body.status))error(400)
+        for(const b of targets){
+          if(b.status==='deleted'&&body.status!=='active')error(412)
+          b.status=body.status
+        }
+      }
+    }else if(path==='branches'){
       if(Object.hasOwn(state.aliases,body.name.toLowerCase()))error(409)
       result={id:register(state,body.name),name:body.name}
+      state.branches.at(-1).code=code
     }else if(path==='branches/rename'){
       const b=state.branches.find(b=>b.id===body.id)
       if(!b||b.name!==body.previous)error(412)
@@ -136,15 +180,18 @@ const Workspace=(()=>{
       if(Object.hasOwn(state.aliases,key)&&state.aliases[key]!==b.id)error(409)
       Object.defineProperty(state.aliases,key,{value:b.id,enumerable:true,writable:true,configurable:true})
       b.name=body.name
+      b.code=code
     }else if(path==='imports'){
       state.files.find(f=>f.batch===body.batch).enabled=body.enabled
     }else if(path==='import'){
       if(state.files.some(f=>f.batch===body.batch))error(409)
       const dates=body.rows.map(r=>r[2].slice(0,10)).sort()
-      for(const r of body.rows)register(state,r[5])
+      const blocked=new Set(state.branches.filter(b=>b.status&&b.status!=='active').map(b=>b.id))
+      for(const r of body.rows)if(blocked.has(register(state,r[5])))error('inactive')
       state.files.push({entries:body.rows,batch:body.batch,filename:body.name,actor:state.username,created:new Date().toISOString(),enabled:true,n:body.rows.length,first:dates[0],last:dates.at(-1),amount:body.rows.reduce((n,r)=>n+r[4],0)/100})
       result.saved=body.rows.length
     }else error(404)
+    state.events=[{stamp:new Date().toISOString(),username:state.username,action:path,detail:path==='membership'?body.code+' '+body.previous+' → '+body.tier:body.name||body.batch||body.status+' '+body.ids},...(state.events||[])].slice(0,100)
     await Vault.save(local,state)
     return result
   }
@@ -153,17 +200,28 @@ const Workspace=(()=>{
     if(confirm){
       if(!preview||preview.batch!==confirm)throw Error('เลือกไฟล์ใหม่อีกครั้ง')
       try{const result=await api('import',preview);preview=null;return result}
-      catch(e){throw Error(e.message==='409'?'นำเข้ารายการชุดนี้แล้ว':'บันทึกไม่สำเร็จ ลองเข้าสู่ระบบใหม่และตรวจสอบขนาดไฟล์')}
+      catch(e){if(e.message==='inactive')throw Error('มีสาขาที่ปิดหรืออยู่ในถังขยะ โปรดตรวจสอบก่อนนำเข้า');throw Error(e.message==='409'?'นำเข้ารายการชุดนี้แล้ว':'บันทึกไม่สำเร็จ ลองเข้าสู่ระบบใหม่และตรวจสอบขนาดไฟล์')}
     }
     preview=null
     const rows=await Sheet.read(file)
+    const duplicates=rows.length-new Set(rows.map(r=>JSON.stringify(r))).size
+    if(duplicates&&!window.confirm('มีแถวซ้ำกัน '+duplicates+' รายการ หากเก็บไว้ยอดรวมจะนับทุกแถว ต้องการดูตัวอย่างต่อหรือไม่?'))throw Error('ยกเลิกแล้ว')
+    const stores=[...new Set(rows.map(r=>r[5]))]
+    const closed=new Set(data.branches.filter(b=>b.status!=='active').map(b=>b.id))
+    const invalid=stores.filter(n=>closed.has(data.aliases[n.toLowerCase()]))
+    if(invalid.length)throw Error('สาขาปิดใช้งานหรืออยู่ในถังขยะ โปรดแก้ไฟล์หรือกู้คืนก่อนนำเข้า · '+invalid.join(', '))
+    const added=stores.filter(n=>!Object.hasOwn(data.aliases,n.toLowerCase()))
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)))
     const batch=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')
     preview={rows,batch,name:file.name}
-    return {headers:Sheet.headers,batch,count:rows.length,total:rows.reduce((s,r)=>s+r[4],0)/100,
+    return {added,headers:Sheet.headers,batch,count:rows.length,total:rows.reduce((s,r)=>s+r[4],0)/100,
       sample:rows.slice(0,10).map(([id,t,time,item,cents,b])=>[id,t,time.replace('T',' '),item,cents/100,b])}
   }
   async function init(){
+    if(!personal&&window.SPL_CLOUD===undefined){
+      $('personal-mode').hidden=false
+      throw Error('offline')
+    }
     const first=!cloud&&!await Vault.exists()
     const note=cloud?'ใช้บัญชีที่ผู้ดูแลให้ไว้':first?'ยังไม่มีบัญชีในเบราว์เซอร์นี้ กรุณาสร้างบัญชีในเครื่องก่อนใช้งาน ข้อมูลยังไม่ซิงก์ข้ามอุปกรณ์':'บัญชีบนเครื่องนี้ · ยังไม่ซิงก์กับอุปกรณ์อื่น'
     $('cloud-note').textContent=note
@@ -185,9 +243,73 @@ const Workspace=(()=>{
         $('username').focus()
       }
     }
+    if(!cloud){
+      $('personal-backups').hidden=false
+      $('backup-file').onclick=async()=>{
+        try{
+          const link=document.createElement('a')
+          link.href=URL.createObjectURL(await Vault.backup(local))
+          link.download='SPL-'+new Date().toISOString().slice(0,10)+'.spl'
+          link.click()
+          setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+        }catch{ $('backup-message').textContent='สร้างไฟล์ไม่ได้ กรุณาเข้าสู่ระบบใหม่' }
+      }
+      $('restore-file').onsubmit=async e=>{
+        e.preventDefault()
+        if(!confirm('แทนที่ข้อมูลทั้งหมดในเครื่องด้วยไฟล์สำรอง? บัญชีและรหัสปัจจุบันจะคงเดิม'))return
+        try{
+          await Vault.restore(local,$('backup-source').files[0],$('backup-secret').value)
+          location.reload()
+        }catch{ $('backup-message').textContent='กู้คืนไม่ได้ ตรวจสอบไฟล์และรหัสสำรอง' }
+        finally{ $('backup-secret').value='' }
+      }
+    }
     if(cloud){
       $('personal-mode').hidden=false
       $('username').placeholder='ชื่อผู้ใช้หรืออีเมล'
+      $('gemini-panel').hidden=false
+      const button=$('gemini-request'),check=$('gemini-check'),topic=$('gemini-topic')
+      const status=$('gemini-state'),answer=$('gemini-answer'),source=$('gemini-source'),save=$('gemini-save')
+      const states={missing_key:'ยังไม่ได้ตั้งค่าคีย์ Gemini',disabled:'ผู้ดูแลยังไม่ได้เปิดใช้ Gemini',invalid_model:'ตรวจสอบชื่อโมเดล',configured:'ตั้งค่าแล้ว ยังไม่ได้ส่งคำขอไปยัง Gemini'}
+      const labels={customers:'ลูกค้า',repeatCustomers:'ซื้อซ้ำ',inactive90Days:'ไม่ซื้อ 90 วัน',items:'รายการสินค้า',revenueBaht:'ยอดรวม (บาท)',branchCount:'สาขา',regularHighSpend:'กลุ่มรักษาฐานลูกค้า',recent28Baht:'ยอด 28 วันล่าสุด',previous28Baht:'ยอด 28 วันก่อนหน้า'}
+      function clear(){
+        save.hidden=true
+        answer.textContent=source.textContent=''
+      }
+      topic.onchange=clear
+      save.onclick=()=>{
+        const link=document.createElement('a')
+        link.href=URL.createObjectURL(new Blob([[topic.selectedOptions[0].textContent,status.textContent,source.textContent,answer.textContent].join('\n\n')],{type:'text/plain;charset=utf-8'}))
+        link.download='SPL-'+topic.value+'.txt'
+        link.click()
+        setTimeout(()=>URL.revokeObjectURL(link.href),3000)
+      }
+      async function request(kind){
+        clear()
+        if(!navigator.onLine){status.textContent='ต้องเชื่อมต่ออินเทอร์เน็ต';return}
+        button.disabled=check.disabled=topic.disabled=true
+        status.textContent=kind==='status'?'กำลังตรวจการตั้งค่า…':'กำลังขอสรุป…'
+        try{
+          const result=await cloud.functions.invoke('spl-insight',{body:{topic:kind}})
+          if(result.error)throw result.error
+          if(kind==='status'){
+            status.textContent=states[result.data.state]||'ตรวจสถานะไม่ได้'
+            return
+          }
+          const {metrics,text,cached}=result.data
+          if(!metrics||!text)throw Error()
+          status.textContent=(cached?'ผล Gemini ที่เก็บไว้ไม่เกิน 10 นาที':'ได้รับคำตอบจาก Gemini')+' · '+new Date().toLocaleString('th-TH')
+          source.textContent='ตัวเลขจากทุกไฟล์ที่เปิดใช้ ทุกสาขาและทุกช่วงเวลา · '+Object.entries(metrics).map(([k,v])=>labels[k]+' '+Number(v).toLocaleString('th-TH')).join(' · ')
+          answer.textContent='ข้อเสนอจาก Gemini โปรดตรวจสอบก่อนใช้\n'+text
+          save.hidden=false
+        }catch(e){
+          const code=e.context?.status
+          const state=code===503?(await e.context.json().catch(()=>({}))).state:null
+          status.textContent=states[state]||({401:'โปรดเข้าสู่ระบบใหม่',403:'ไม่มีสิทธิ์ใช้งาน',404:'ยังไม่ติดตั้งฟังก์ชัน Gemini',422:kind==='trend'?'ต้องมีลูกค้าอย่างน้อย 5 รายและข้อมูลครบ 56 วันต่อเนื่อง':'ต้องมีลูกค้าอย่างน้อย 5 ราย',424:'ตรวจสอบสิทธิ์คีย์ Gemini',429:'ถึงขีดจำกัดการใช้งาน'})[code]||'Gemini ยังไม่พร้อม ใช้ส่วนคำนวณในเครื่องได้'
+        }finally{button.disabled=check.disabled=topic.disabled=false}
+      }
+      check.onclick=()=>request('status')
+      button.onclick=()=>request(topic.value)
       $('connect-note').textContent='เชื่อมต่อฐานข้อมูลกลางแล้ว'
     }
     $('logout-extra').onclick=()=>$('logout-button').click()
