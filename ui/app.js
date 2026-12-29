@@ -149,6 +149,11 @@ const groupFilter=document.createElement('select')
 groupFilter.add(new Option('ทุกกลุ่ม RFM',''))
 groupFilter.onchange=()=>search.oninput()
 el('customers-content').before(search,membership,groupFilter,prev,next)
+const customerOrder=document.createElement('select')
+customerOrder.setAttribute('aria-label','เรียงข้อมูลลูกค้า')
+for(const [i,label] of ['ลำดับเดิม','ยอดซื้อสูงสุด','ซื้อครั้งล่าสุด','จำนวนวันที่ซื้อมากที่สุด'].entries())customerOrder.add(new Option(label,i))
+customerOrder.onchange=()=>search.oninput()
+prev.before(customerOrder)
 function customers(){
   membership.options[0].text=memberText('ทุกระดับสมาชิก','All levels')
   search.placeholder=memberText('ค้นหาไอดีหรือประเภทลูกค้า','Find customer ID or level')
@@ -157,6 +162,8 @@ function customers(){
   next.textContent=memberText('ถัดไป →','Next →')
   const term=search.value.toLowerCase()
   const items=data.customers.filter(c=>(!membership.value||membership.value===c.tier)&&(!groupFilter.value||c.group===groupFilter.value)&&(c.code+' '+c.tier).toLowerCase().includes(term))
+  const order=[null,'spend','lag','days'][customerOrder.selectedIndex]
+  if(order)items.sort((a,b)=>order==='lag'?a.lag-b.lag:b[order]-a[order])
   prev.disabled=!page
   next.disabled=(page+1)*50>=items.length
   table('customers',el('language').value==='en'?['Customer ID','Level','Segment','Days since last purchase','Purchase days','Sales (THB)','Last purchase']:['ไอดีลูกค้า','ประเภทลูกค้า','กลุ่ม','วันนับจากการซื้อล่าสุดในชุดข้อมูล','จำนวนวันที่ซื้อ','ยอดซื้อ (บาท)','ซื้อครั้งล่าสุด'],items.slice(page*50,page*50+50).map(c=>[c.code,c.tier,c.group,c.lag,c.days,c.spend,c.last]))
@@ -190,17 +197,21 @@ function render(){
   put('account-mode',Workspace.shared?'ฐานข้อมูลกลาง':'เฉพาะเครื่องนี้')
   put('profile-role',data.role==='admin'?'ผู้ดูแลระบบ':'ฝ่ายงาน (Department)')
   for(const node of document.querySelectorAll('[data-page="import"],#accounts')) node.classList.toggle('hidden',data.role!=='admin')
+  const oldValues=['total-members','total-revenue'].map(id=>el(id).textContent)
   el('shared-backup').classList.toggle('hidden',!Workspace.shared||data.role!=='admin')
   if(!Workspace.shared) el('accounts').classList.add('hidden')
   put('total-members',fmt(data.total))
   put('total-revenue','฿'+fmt(summary.revenue))
+  if(ThemeManager.animationsEnabled())['total-members','total-revenue'].forEach((id,i)=>{
+    if(oldValues[i]!==el(id).textContent)el(id).animate?.([{opacity:.45},{opacity:1}],{duration:210})
+  })
   put('active-members',fmt(summary.active))
   put('repeat-purchase',(summary.repeat*100).toFixed(1)+'%')
   while(charts.length) charts.pop().destroy()
   function chart(id,type,items,backgroundColor){
     charts.push(new Chart(el(id+'-chart'),{
       type,data:{labels:items.map(i=>i.label),datasets:[{label:type==='bar'?'ยอดซื้อ (บาท)':'สมาชิก',data:items.map(i=>i.value),backgroundColor,borderRadius:5}]},
-      options:{maintainAspectRatio:false,plugins:{legend:{display:type!=='bar',position:'bottom'}}}
+      options:{animation:ThemeManager.animationsEnabled()?{duration:460}:false,maintainAspectRatio:false,plugins:{legend:{display:type!=='bar',position:'bottom'}}}
     }))
   }
   if(summary.active){

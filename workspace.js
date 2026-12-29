@@ -334,14 +334,18 @@ const Workspace=(()=>{
       topic.onchange=clear
       save.onclick=()=>{
         const link=document.createElement('a')
-        link.href=URL.createObjectURL(new Blob([[topic.selectedOptions[0].textContent,status.textContent,source.textContent,answer.textContent].join('\n\n')],{type:'text/plain;charset=utf-8'}))
-        link.download='SPL-'+topic.value+'.txt'
+        link.href=URL.createObjectURL(new Blob([answer.dataset.report],{type:'text/plain;charset=utf-8'}))
+        link.download='SPL-insight.txt'
         link.click()
         setTimeout(()=>URL.revokeObjectURL(link.href),3000)
       }
       async function request(kind){
         clear()
         if(!navigator.onLine){status.textContent='ต้องเชื่อมต่ออินเทอร์เน็ต';return}
+        status.dataset.state='busy'
+        answer.setAttribute('aria-busy',String(kind!=='status'))
+        $('ai-history').inert=true
+        button.textContent='ขอคำอธิบายจาก Gemini'
         button.disabled=check.disabled=topic.disabled=true
         status.textContent=kind==='status'?'กำลังตรวจการตั้งค่า…':'กำลังขอสรุป…'
         try{
@@ -354,14 +358,21 @@ const Workspace=(()=>{
           const {metrics,text,cached}=result.data
           if(!metrics||!text)throw Error()
           status.textContent=(cached?'ผล Gemini ที่เก็บไว้ไม่เกิน 10 นาที':'ได้รับคำตอบจาก Gemini')+' · '+new Date().toLocaleString('th-TH')
-          source.textContent='ตัวเลขจากทุกไฟล์ที่เปิดใช้ ทุกสาขาและทุกช่วงเวลา · '+Object.entries(metrics).map(([k,v])=>labels[k]+' '+Number(v).toLocaleString('th-TH')).join(' · ')
-          answer.textContent='ข้อเสนอจาก Gemini โปรดตรวจสอบก่อนใช้\n'+text
+          insightCards({text,metrics,title:topic.selectedOptions[0].textContent,stamp:status.textContent,labels})
+          status.dataset.state='ready'
           save.hidden=false
         }catch(e){
+          status.dataset.state='error'
+          if(kind!=='status')button.textContent='ลองวิเคราะห์อีกครั้ง'
           const code=e.context?.status
           const state=code===503?(await e.context.json().catch(()=>({}))).state:null
           status.textContent=states[state]||({401:'โปรดเข้าสู่ระบบใหม่',403:'ไม่มีสิทธิ์ใช้งาน',404:'ยังไม่ติดตั้งฟังก์ชัน Gemini',422:kind==='trend'?'ต้องมีลูกค้าอย่างน้อย 5 รายและข้อมูลครบ 56 วันต่อเนื่อง':'ต้องมีลูกค้าอย่างน้อย 5 ราย',424:'ตรวจสอบสิทธิ์คีย์ Gemini',429:'ถึงขีดจำกัดการใช้งาน'})[code]||'Gemini ยังไม่พร้อม ใช้ส่วนคำนวณในเครื่องได้'
-        }finally{button.disabled=check.disabled=topic.disabled=false}
+        }finally{
+          if(status.dataset.state==='busy')status.dataset.state='idle'
+          answer.removeAttribute('aria-busy')
+          $('ai-history').inert=false
+          button.disabled=check.disabled=topic.disabled=false
+        }
       }
       check.onclick=()=>request('status')
       button.onclick=()=>request(topic.value)

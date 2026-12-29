@@ -83,7 +83,13 @@ function reportOptions(groups){
     else if(/สินค้า|product/.test(q))answer='ยอดสูงสุด '+Object.values(categories[0])[0]+' ฿'+fmt(Object.values(categories[0])[2])
     else if(/พยากรณ์|forecast/.test(q))answer=el('outlook').textContent
     else if(/ยอด|ขาย|sale/.test(q))answer=info
-    put('local-answer',answer)
+    const output=el('local-answer')
+    output.replaceChildren()
+    for(const message of answer.split(' · ')){
+      const item=document.createElement('span')
+      item.textContent=message
+      output.append(item)
+    }
   }
   const reports=[
     ['ยอดขายตามสาขา',['สาขา','ลูกค้า','ยอดขาย (บาท)','จำนวนรายการ'],ranking.map(Object.values)],
@@ -134,4 +140,92 @@ function reportOptions(groups){
     }
   }
   pick.onchange()
+}
+
+function insightCards({text,metrics,title,stamp,labels},remember=true){
+  const node=(tag,content,cls)=>{
+    const item=document.createElement(tag)
+    if(cls)item.className=cls
+    item.textContent=content
+    return item
+  }
+  const answer=el('gemini-answer'),source=el('gemini-source')
+  answer.replaceChildren(node('h3',title),node('small',stamp+' · ตรวจสอบคำแนะนำก่อนใช้'))
+  const grid=node('div','','explain-grid')
+  const clean=text.replace(/\*\*/g,'').trim()
+  const sections=clean.split(/(?=(?:ข้อเท็จจริง|ข้อค้นพบ|คำแนะนำ|ข้อเสนอแนะ)\s*[:：\n])/).filter(x=>x.trim())
+  for(const part of sections){
+    const match=part.trim().match(/^(ข้อเท็จจริง|ข้อค้นพบ|คำแนะนำ|ข้อเสนอแนะ)\s*[:：\n]\s*/)
+    const heading=match?.[1]||'สรุปจาก Gemini'
+    const body=part.trim().slice(match?.[0].length||0)
+    if(!body)continue
+    const card=node('button','','explain-card')
+    const top=node('span',heading,'ai-kicker')
+    const icon=node('i','')
+    icon.dataset.lucide=/แนะนำ|เสนอ/.test(heading)?'target':'chart-no-axes-combined'
+    top.prepend(icon)
+    card.append(top,node('span',body,'ai-body'),node('small','อ่านแบบขยาย ↗'))
+    card.setAttribute('aria-haspopup','dialog')
+    card.onclick=()=>{
+      const dialog=el('ai-detail')
+      el('ai-title').textContent=heading
+      dialog.querySelector('p').textContent=body
+      card.setAttribute('aria-expanded','true')
+      dialog.onclose=()=>card.setAttribute('aria-expanded','false')
+      dialog.showModal()
+    }
+    let rect,frame
+    card.onpointerenter=e=>{
+      if(e.pointerType==='mouse'&&ThemeManager.animationsEnabled()&&matchMedia('(hover:hover)').matches)
+        rect=card.getBoundingClientRect()
+    }
+    card.onpointermove=e=>{
+      if(!rect)return
+      cancelAnimationFrame(frame)
+      frame=requestAnimationFrame(()=>{
+        const x=Math.max(-1,Math.min(1,2*(e.clientX-rect.left)/rect.width-1))
+        const y=Math.max(-1,Math.min(1,2*(e.clientY-rect.top)/rect.height-1))
+        card.style.setProperty('--x',x)
+        card.style.setProperty('--y',y)
+      })
+    }
+    card.onpointercancel=card.onpointerleave=()=>{
+      cancelAnimationFrame(frame)
+      rect=null
+      card.style.removeProperty('--x')
+      card.style.removeProperty('--y')
+    }
+    grid.append(card)
+  }
+  answer.append(grid)
+  const stats=node('dl','','ai-stats')
+  for(const [key,value] of Object.entries(metrics)){
+    if(!labels[key]||value==null||!Number.isFinite(Number(value)))continue
+    const pair=node('div','')
+    pair.append(node('dt',labels[key]),node('dd',Number(value).toLocaleString('th-TH')))
+    stats.append(pair)
+  }
+  source.replaceChildren(node('h3','ตัวเลขที่ใช้วิเคราะห์'),stats,node('small','ทุกช่วงเวลา · ทุกสาขารวมถังขยะ · เฉพาะไฟล์ที่เปิดใช้'))
+  if(metrics.customers>0&&metrics.repeatCustomers!=null){
+    const rate=metrics.repeatCustomers/metrics.customers
+    const line=node('div','ลูกค้าซื้อซ้ำ '+(100*rate).toFixed(1)+'%','ai-rate')
+    const bar=node('div','')
+    bar.style.width=(100*rate)+'%'
+    line.append(bar)
+    stats.after(line)
+  }
+  if(remember){
+    const history=el('ai-history'),list=history.querySelector('div')
+    history.hidden=false
+    const entry=node('button',title+' · '+stamp,'secondary-button')
+    entry.onclick=()=>{
+      insightCards({text,metrics,title,stamp,labels},false)
+      el('gemini-save').hidden=false
+    }
+    list.prepend(entry)
+    if(list.children.length>5)list.lastElementChild.remove()
+  }
+  answer.dataset.report=[title,stamp,text,...Array.from(stats.children,n=>n.firstChild.textContent+' '+n.lastChild.textContent),source.lastChild.textContent].join('\n')
+  window.lucide?.createIcons({root:grid})
+  if(answer.offsetWidth)answer.scrollIntoView({block:'start'})
 }
