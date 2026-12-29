@@ -142,7 +142,7 @@ function reportOptions(groups){
   pick.onchange()
 }
 
-function insightCards({text,metrics,title,stamp,labels},remember=true){
+function insightCards({text,metrics,title,stamp,labels,names=[],comparison},remember=true){
   const node=(tag,content,cls)=>{
     const item=document.createElement(tag)
     if(cls)item.className=cls
@@ -150,7 +150,8 @@ function insightCards({text,metrics,title,stamp,labels},remember=true){
     return item
   }
   const answer=el('gemini-answer'),source=el('gemini-source')
-  answer.replaceChildren(node('h3',title),node('small',stamp+' · ตรวจสอบคำแนะนำก่อนใช้'))
+  const caption=title+' · '+(comparison?'A '+names[0]+' เทียบกับ B '+names[1]:names[0]||'ทุกสาขา')
+  answer.replaceChildren(node('h3',caption),node('small',stamp+' · ตรวจสอบคำแนะนำก่อนใช้'))
   const grid=node('div','','explain-grid')
   const clean=text.replace(/\*\*/g,'').trim()
   const sections=clean.split(/(?=(?:ข้อเท็จจริง|ข้อค้นพบ|คำแนะนำ|ข้อเสนอแนะ)\s*[:：\n])/).filter(x=>x.trim())
@@ -206,7 +207,25 @@ function insightCards({text,metrics,title,stamp,labels},remember=true){
     stats.append(pair)
   }
   source.replaceChildren(node('h3','ตัวเลขที่ใช้วิเคราะห์'),stats,node('small','ทุกช่วงเวลา · ทุกสาขารวมถังขยะ · เฉพาะไฟล์ที่เปิดใช้'))
-  if(metrics.customers>0&&metrics.repeatCustomers!=null){
+  if(names.length)source.lastChild.textContent='เฉพาะสาขาที่เลือก · ทุกช่วงเวลาจากไฟล์ที่เปิดใช้'+(comparison?' · ใช้วันขายล่าสุดร่วมกัน ลูกค้าอาจซื้อทั้งสองสาขา':'')
+  if(comparison){
+    const table=node('table','','ai-pair')
+    const head=table.createTHead().insertRow()
+    for(const name of ['ตัวชี้วัด','A · '+names[0],'B · '+names[1]])head.append(node('th',name))
+    const body=table.createTBody()
+    const pair=(label,a,b)=>{
+      const row=body.insertRow()
+      row.append(node('th',label),node('td',a),node('td',b))
+    }
+    for(const [key,label] of Object.entries(labels)){
+      if(metrics[key]==null&&comparison[key]==null)continue
+      const format=v=>v==null?'—':Number(v).toLocaleString('th-TH')
+      pair(label,format(metrics[key]),format(comparison[key]))
+    }
+    const percent=m=>(100*m.repeatCustomers/m.customers).toFixed(1)+'%'
+    pair('สัดส่วนซื้อซ้ำ',percent(metrics),percent(comparison))
+    stats.replaceWith(table)
+  }else if(metrics.customers>0&&metrics.repeatCustomers!=null){
     const rate=metrics.repeatCustomers/metrics.customers
     const line=node('div','ลูกค้าซื้อซ้ำ '+(100*rate).toFixed(1)+'%','ai-rate')
     const bar=node('div','')
@@ -217,15 +236,16 @@ function insightCards({text,metrics,title,stamp,labels},remember=true){
   if(remember){
     const history=el('ai-history'),list=history.querySelector('div')
     history.hidden=false
-    const entry=node('button',title+' · '+stamp,'secondary-button')
+    const entry=node('button',caption+' · '+stamp,'secondary-button')
     entry.onclick=()=>{
-      insightCards({text,metrics,title,stamp,labels},false)
+      insightCards({text,metrics,title,stamp,labels,names,comparison},false)
       el('gemini-save').hidden=false
     }
     list.prepend(entry)
     if(list.children.length>5)list.lastElementChild.remove()
   }
-  answer.dataset.report=[title,stamp,text,...Array.from(stats.children,n=>n.firstChild.textContent+' '+n.lastChild.textContent),source.lastChild.textContent].join('\n')
+  const lines=comparison?Array.from(source.querySelectorAll('tr'),r=>Array.from(r.cells,c=>c.textContent).join(' | ')):Array.from(stats.children,n=>n.firstChild.textContent+' '+n.lastChild.textContent)
+  answer.dataset.report=[caption,stamp,text,...lines,source.lastChild.textContent].join('\n')
   window.lucide?.createIcons({root:grid})
   if(answer.offsetWidth)answer.scrollIntoView({block:'start'})
 }

@@ -208,17 +208,61 @@ function render(){
   put('active-members',fmt(summary.active))
   put('repeat-purchase',(summary.repeat*100).toFixed(1)+'%')
   while(charts.length) charts.pop().destroy()
+  const primary=el('ai-a'),second=el('ai-b')
+  const selected=primary.dataset.dashboard===branch.value?primary.value:branch.value
+  primary.dataset.dashboard=branch.value
+  const other=second.value
+  for(const field of [primary,second]){
+    field.length=1
+    for(const b of data.branches)field.add(new Option(b.name,String(b.id)))
+  }
+  primary.value=selected
+  second.value=other
+  if(primary.selectedIndex<0)primary.selectedIndex=0
+  if(second.selectedIndex<0)second.selectedIndex=0
+  function scopeChanged(){
+    second.disabled=!primary.value
+    if(second.disabled||primary.value===second.value)second.value=''
+    for(const opt of second.options)opt.disabled=!!opt.value&&opt.value===primary.value
+    put('ai-scope-note',(primary.value?'เฉพาะสาขาที่เลือก · ลูกค้าอย่างน้อย 5 รายต่อสาขา':'ทุกสาขารวมถังขยะ · ลูกค้าอย่างน้อย 5 ราย')+' · ทุกช่วงเวลาของไฟล์ที่เปิดใช้ · ส่งเฉพาะตัวเลขรวมให้ Gemini')
+    const totals=el('ai-branch-totals')
+    totals.replaceChildren()
+    for(const [i,field] of [primary,second].entries()){
+      const b=data.branches.find(row=>String(row.id)===field.value)
+      if(!b||!Number.isFinite(b.sales))continue
+      const line=document.createElement('p')
+      line.textContent=(i?'B':'A')+' · '+b.name+' · ฿'+fmt(b.sales/100)+' · ลูกค้า '+fmt(b.members)+' ราย'+(b.members<5?' · ยังไม่ถึงเกณฑ์ Gemini':'')
+      totals.append(line)
+    }
+    el('gemini-answer').replaceChildren()
+    el('gemini-source').replaceChildren()
+    el('gemini-save').hidden=true
+  }
+  primary.onchange=second.onchange=scopeChanged
+  scopeChanged()
   function chart(id,type,items,backgroundColor){
     charts.push(new Chart(el(id+'-chart'),{
-      type,data:{labels:items.map(i=>i.label),datasets:[{label:type==='bar'?'ยอดซื้อ (บาท)':'สมาชิก',data:items.map(i=>i.value),backgroundColor,borderRadius:5}]},
-      options:{animation:ThemeManager.animationsEnabled()?{duration:460}:false,maintainAspectRatio:false,plugins:{legend:{display:type!=='bar',position:'bottom'}}}
+      type,data:{labels:items.map(i=>type==='bar'?i.label:i.label+' · '+fmt(i.value)+' ราย'),datasets:[{label:type==='bar'?'ยอดซื้อ (บาท)':'สมาชิก',data:items.map(i=>i.value),backgroundColor,borderColor:getComputedStyle(document.body).getPropertyValue('--surface').trim(),borderWidth:type==='bar'?0:3,borderRadius:4}]},
+      options:{animation:ThemeManager.animationsEnabled()?{duration:460}:false,maintainAspectRatio:false,plugins:{legend:{display:type!=='bar',position:'bottom',labels:{boxWidth:13,boxHeight:13,padding:12}}}}
     }))
   }
   if(summary.active){
     el('page-dashboard').classList.remove('no-sales')
     Chart.defaults.color=getComputedStyle(document.body).getPropertyValue('--text-secondary').trim()
-    chart('revenue','bar',trend,'#3982c4')
-    chart('segment','doughnut',tiers,['#3982c4','#dcb34e','#20a687'])
+    const peak=Math.max(...trend.map(t=>t.value))
+    put('peak-note','เขียว = ยอดสูงสุด ฿'+fmt(peak))
+    chart('revenue','bar',trend,trend.map(t=>t.value===peak?'#008572':'#3065c9'))
+    const palette={GOLD:'#e9a408',PLATINUM:'#7941ba',BRONZE:'#c3451c',SILVER:'#607589',DIAMOND:'#008478',VIP:'#cf286b',REGULAR:'#245bd5'}
+    const used=new Set()
+    const colors=tiers.map(({label},i)=>{
+      let color=palette[String(label).trim().toUpperCase()]||'hsl('+Math.round(i*137.508%360)+',72%,44%)'
+      while(used.has(color))color='hsl('+((++i*137.508)%360)+',68%,50%)'
+      used.add(color)
+      return color
+    })
+    chart('segment','doughnut',tiers,colors)
+    el('segment-chart').setAttribute('aria-label',tiers.map(t=>t.label+' '+fmt(t.value)+' ราย').join(', '))
+    el('revenue-chart').setAttribute('aria-label','ยอดซื้อ สีเขียวคือยอดสูงสุด '+fmt(peak)+' บาท')
   }
   rows(el('branch-table-body'),ranking.slice(0,5).map(Object.values))
   for(const [id,label,items] of [['branches','สาขา',ranking],['behavior',data.imported?'สินค้าที่ซื้อ':'หมวดสินค้า',categories],['promotions','โปรโมชั่น',offers]])

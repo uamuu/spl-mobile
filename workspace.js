@@ -345,20 +345,25 @@ const Workspace=(()=>{
         status.dataset.state='busy'
         answer.setAttribute('aria-busy',String(kind!=='status'))
         $('ai-history').inert=true
+        $('ai-a').parentElement.parentElement.inert=true
         button.textContent='ขอคำอธิบายจาก Gemini'
         button.disabled=check.disabled=topic.disabled=true
         status.textContent=kind==='status'?'กำลังตรวจการตั้งค่า…':'กำลังขอสรุป…'
         try{
-          const result=await cloud.functions.invoke('spl-insight',{body:{topic:kind}})
+          const fields=[$('ai-a'),$('ai-b')].filter(field=>field.value)
+          const branchIds=fields.map(field=>Number(field.value))
+          const names=fields.map(field=>field.selectedOptions[0].textContent)
+          const result=await cloud.functions.invoke('spl-insight',{body:branchIds.length&&kind!=='status'?{topic:kind,branchIds}:{topic:kind}})
           if(result.error)throw result.error
           if(kind==='status'){
             status.textContent=states[result.data.state]||'ตรวจสถานะไม่ได้'
             return
           }
-          const {metrics,text,cached}=result.data
+          const {metrics,text,cached,comparison}=result.data
+          if(branchIds.length&&(JSON.stringify(result.data.branchIds)!==JSON.stringify(branchIds)||!!comparison!==(branchIds.length===2)))throw Error()
           if(!metrics||!text)throw Error()
           status.textContent=(cached?'ผล Gemini ที่เก็บไว้ไม่เกิน 10 นาที':'ได้รับคำตอบจาก Gemini')+' · '+new Date().toLocaleString('th-TH')
-          insightCards({text,metrics,title:topic.selectedOptions[0].textContent,stamp:status.textContent,labels})
+          insightCards({text,metrics,names,comparison,title:topic.selectedOptions[0].textContent,stamp:status.textContent,labels})
           status.dataset.state='ready'
           save.hidden=false
         }catch(e){
@@ -366,11 +371,12 @@ const Workspace=(()=>{
           if(kind!=='status')button.textContent='ลองวิเคราะห์อีกครั้ง'
           const code=e.context?.status
           const state=code===503?(await e.context.json().catch(()=>({}))).state:null
-          status.textContent=states[state]||({401:'โปรดเข้าสู่ระบบใหม่',403:'ไม่มีสิทธิ์ใช้งาน',404:'ยังไม่ติดตั้งฟังก์ชัน Gemini',422:kind==='trend'?'ต้องมีลูกค้าอย่างน้อย 5 รายและข้อมูลครบ 56 วันต่อเนื่อง':'ต้องมีลูกค้าอย่างน้อย 5 ราย',424:'ตรวจสอบสิทธิ์คีย์ Gemini',429:'ถึงขีดจำกัดการใช้งาน'})[code]||'Gemini ยังไม่พร้อม ใช้ส่วนคำนวณในเครื่องได้'
+          status.textContent=states[state]||({401:'โปรดเข้าสู่ระบบใหม่',403:'ไม่มีสิทธิ์ใช้งาน',404:'ยังไม่ติดตั้งฟังก์ชัน Gemini',422:kind==='trend'?'ต้องมีลูกค้าอย่างน้อย 5 รายในแต่ละขอบเขตที่เลือกและข้อมูลครบ 56 วันต่อเนื่อง':'ต้องมีลูกค้าอย่างน้อย 5 รายในแต่ละขอบเขตที่เลือก',424:'ตรวจสอบสิทธิ์คีย์ Gemini',429:'ถึงขีดจำกัดการใช้งาน'})[code]||'Gemini ยังไม่พร้อม ใช้ส่วนคำนวณในเครื่องได้'
         }finally{
           if(status.dataset.state==='busy')status.dataset.state='idle'
           answer.removeAttribute('aria-busy')
           $('ai-history').inert=false
+          $('ai-a').parentElement.parentElement.inert=false
           button.disabled=check.disabled=topic.disabled=false
         }
       }

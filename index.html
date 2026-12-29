@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="ui/animation.css?rev=f34aa63a6731">
     <link rel="stylesheet" href="ui/insights.css?rev=d3d0e7fc2d81">
     <link rel="stylesheet" href="ui/mobile.css?rev=9e0630b7f176">
-    <link rel="stylesheet" href="ui/workspace.css?rev=666d34efb914">
+    <link rel="stylesheet" href="ui/workspace.css?rev=d7d272060112">
     <link rel="stylesheet" href="signin.css?rev=5cc60780560b">
     <script src="ui/theme.js?rev=0738f54d4be3"></script>
 </head><body>
@@ -462,7 +462,7 @@
 
                                 <div>
 
-                                    <h3>แนวโน้มยอดซื้อ</h3>
+                                    <h3>แนวโน้มยอดซื้อ</h3><small id="peak-note"></small>
 
                                     
 
@@ -781,7 +781,11 @@
                       <h2>Gemini AI</h2>
                       <p id="gemini-state" role="status">ยังไม่ได้ตรวจการเชื่อมต่อ</p>
                       <button class="secondary-button" id="gemini-check">ตรวจสถานะ</button>
-                      <p>Gemini ใช้ประวัติทุกสาขารวมสาขาในถังขยะและทุกช่วงเวลาจากไฟล์ที่เปิดใช้ ต้องมีลูกค้าอย่างน้อย 5 ราย ระบบจะไม่ส่งคำถามที่พิมพ์ ชื่อ หรือไอดีลูกค้า</p>
+                      <div class="scope-pair">
+                        <label>สาขา A<select id="ai-a"><option value="">ทุกสาขา</option></select></label>
+                        <label>เปรียบเทียบกับสาขา B<select id="ai-b" disabled><option value="">ไม่เปรียบเทียบ</option></select></label>
+                      </div>
+                      <p id="ai-scope-note"></p><div id="ai-branch-totals" aria-live="polite"></div>
                       <div class="branch-tools">
                         <select id="gemini-topic" aria-label="หัวข้อ">
                           <option value="summary">สรุปรายงาน</option><option value="rfm">กลุ่มลูกค้า RFM</option><option value="trend">เปรียบเทียบยอดขาย 28 วัน</option><option value="customers">พฤติกรรมลูกค้า</option>
@@ -916,12 +920,12 @@
 <script defer src="vault.js?rev=27eef9fc11c8"></script>
 <script defer src="ui/columns.js?rev=51f588789a9a"></script>
 <script defer src="ui/sheet.js?rev=ef062005ed10"></script>
-<script defer src="workspace.js?rev=493862f5b149"></script>
-<script defer src="ui/summary.js?rev=04a2b2cd11cd"></script>
+<script defer src="workspace.js?rev=3bc3251be459"></script>
+<script defer src="ui/summary.js?rev=61b59a3eefe0"></script>
 <script defer src="ui/analytics.js?rev=e6222b61eefc"></script>
 <script defer src="ui/branches.js?rev=ce331bee9044"></script>
 <script defer src="ui/management.js?rev=558bf718ea3f"></script>
-<script defer src="ui/app.js?rev=7e43d00e6835"></script>
+<script defer src="ui/app.js?rev=6bc62fe0a7bb"></script>
 <script defer src="ui/import.js?rev=6bcb13442bb5"></script>
 <script defer src="ui/settings.js?rev=ffc03175903c"></script>
 </body></html>
