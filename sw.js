@@ -1,9 +1,9 @@
-const version="spl-mobile-d456034975d97208"
-const assets=["index.html","signin.css","workspace.js","vault.js","app.webmanifest","icon.png","ui/analytics.js","ui/animation.css","ui/app.js","ui/branches.js","ui/columns.js","ui/fonts.css","ui/import.js","ui/insights.css","ui/management.js","ui/mobile.css","ui/responsive.css","ui/settings.js","ui/sheet.js","ui/style.css","ui/summary.js","ui/theme.js","ui/themes.css","ui/workspace.css","vendor/chart.js.min.js","vendor/exceljs.min.js","vendor/latin.woff2","vendor/latin500.woff2","vendor/latin600.woff2","vendor/lucide.min.js","vendor/supabase-js.min.js","vendor/thai.woff2","vendor/thai500.woff2","vendor/thai600.woff2"]
+const version="spl-mobile-e7898ee610d4df8b"
+const assets=["index.html","signin.css?rev=5cc60780560b","workspace.js?rev=8810fd1da461","vault.js?rev=27eef9fc11c8","app.webmanifest","icon.png","ui/analytics.js?rev=e6222b61eefc","ui/animation.css?rev=f34aa63a6731","ui/app.js?rev=5f050a7faef0","ui/branches.js?rev=ce331bee9044","ui/columns.js?rev=51f588789a9a","ui/fonts.css?rev=641240f944f6","ui/import.js?rev=d8228a5bc6fb","ui/insights.css?rev=d3d0e7fc2d81","ui/management.js?rev=558bf718ea3f","ui/mobile.css?rev=9e0630b7f176","ui/responsive.css?rev=3c28b82ad029","ui/settings.js?rev=ffc03175903c","ui/sheet.js?rev=876a24694135","ui/style.css?rev=58528f34b5e9","ui/summary.js?rev=767bdfe25641","ui/theme.js?rev=0738f54d4be3","ui/themes.css?rev=6fc9ac2fe84d","ui/workspace.css?rev=e2675689a3f2","vendor/chart.js.min.js","vendor/exceljs.min.js","vendor/latin.woff2","vendor/latin500.woff2","vendor/latin600.woff2","vendor/lucide.min.js","vendor/supabase-js.min.js","vendor/thai.woff2","vendor/thai500.woff2","vendor/thai600.woff2"]
 const base=self.registration.scope
 const allowed=new Set(assets.map(file=>new URL(file,base).href))
 self.addEventListener('install',e=>e.waitUntil(
-  caches.open(version).then(cache=>cache.addAll([...allowed]))
+  caches.open(version).then(cache=>cache.addAll([...allowed].map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting())
 ))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const key of await caches.keys())if(key.startsWith('spl-mobile-')&&key!==version)await caches.delete(key)
@@ -13,8 +13,8 @@ self.addEventListener('fetch',e=>{
   const r=e.request
   if(r.method!=='GET')return
   const url=new URL(r.url)
-  url.search=''
+  if(url.pathname===new URL(base).pathname||url.pathname===new URL('index.html',base).pathname)url.search=''
   const target=url.href===base?base+'index.html':url.href
   if(!allowed.has(target))return
-  e.respondWith(fetch(r).catch(async()=> (await caches.open(version)).match(target)))
+  e.respondWith(fetch(r,r.mode==='navigate'?{cache:'no-cache'}:{}).catch(async()=> (await caches.open(version)).match(target)))
 })

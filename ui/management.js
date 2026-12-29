@@ -17,7 +17,8 @@ const BranchPanel=(()=>{
     const select=node('select','',toolbar)
     select.setAttribute('aria-label','สถานะสาขา')
     select.add(new Option('ทุกสถานะ ยกเว้นถังขยะ',''))
-    for(const key of ['active','inactive','deleted'])select.add(new Option(labels[key],key))
+    for(const key of (admin?['active','inactive','deleted']:['active','inactive']))select.add(new Option(labels[key],key))
+    if(!admin&&filter==='deleted')filter=''
     select.value=filter
     const summary=node('p','',toolbar)
     const group=node('section','',root)
@@ -46,7 +47,8 @@ const BranchPanel=(()=>{
       update()
       group.replaceChildren()
       bulk.hidden=!admin||filter==='deleted'
-      const matches=data.branches.filter(b=>(filter?b.status===filter:b.status!=='deleted')&&
+      const source=filter==='deleted'?data.trashBranches:data.branches
+      const matches=source.filter(b=>(filter?b.status===filter:b.status!=='deleted')&&
         [b.name,b.code||''].some(v=>v.toLowerCase().includes(query.trim().toLowerCase())))
       summary.textContent=matches.length+' สาขา · ยอดรวมทุกช่วงเวลาจากไฟล์ที่เปิดใช้'
       for(const b of matches){

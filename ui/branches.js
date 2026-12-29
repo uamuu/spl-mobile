@@ -45,7 +45,7 @@ function renderStores(){
   let hint='นำเข้าไฟล์ Excel หรือ CSV เพื่อดูยอดขายแยกตามสาขา'
   if(filtered) hint='ลองเลือกสาขาอื่นหรือเปลี่ยนช่วงเวลา'
   if(!count) hint='ถ้ามีรายชื่อสาขาใน Excel หรือ CSV แล้ว ให้กด “นำเข้าไฟล์” ได้เลย'
-  if(!count&&data.branches.length)hint='เพิ่มสาขาใหม่ หรือเปิดจัดการสาขาแล้วเลือกถังขยะเพื่อกู้คืน'
+  if(!count&&data.trashBranches?.length)hint='เพิ่มสาขาใหม่ หรือเปิดจัดการสาขาแล้วเลือกถังขยะเพื่อกู้คืน'
   if(!admin&&!filtered) hint='เมื่อผู้ดูแลนำเข้าข้อมูล ยอดขายจะแสดงที่นี่'
   put('empty-copy',hint)
   if(!admin&&!count) put('empty-title','ยังไม่มีสาขา')

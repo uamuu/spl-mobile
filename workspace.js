@@ -61,7 +61,10 @@ const Workspace=(()=>{
       return {code:p.code,manual,tier:p.tier,orders:p.orders,spend:p.cents/100,days:p.dates.size,last:p.last.slice(0,10)}
     }).sort((a,b)=>b.spend-a.spend)
     const ranked=map=>Array.from(map.values(),x=>({name:x.name,members:x.ids.size,amount:x.amount/100,orders:x.orders})).sort((a,b)=>b.amount-a.amount)
-    return {username,role,tierOptions,imported:true,aliases,branches:list.map(({customers,...b})=>({...b,members:customers.size})),total:ids.size,customers,
+    const inventory=list.map(({customers,...b})=>({...b,members:customers.size}))
+    const visible=inventory.filter(b=>b.status!=='deleted')
+    const trashBranches=role==='admin'?inventory.filter(b=>b.status==='deleted'):[]
+    return {username,role,tierOptions,imported:true,aliases,branches:visible,trashBranches,total:ids.size,customers,
       summary:{active:people.size,repeat:customers.filter(p=>p.days>1).length/(people.size||1),revenue:revenue/100},
       ranking:ranked(stores),categories:ranked(items),offers:[],
       daily:[...daily].sort().map(([day,n])=>({day,amount:n/100})),
@@ -228,7 +231,7 @@ const Workspace=(()=>{
     const duplicates=rows.length-new Set(rows.map(r=>JSON.stringify(r))).size
     if(duplicates&&!window.confirm('มีแถวซ้ำกัน '+duplicates+' รายการ หากเก็บไว้ยอดรวมจะนับทุกแถว ต้องการดูตัวอย่างต่อหรือไม่?'))throw Error('ยกเลิกแล้ว')
     const stores=[...new Set(rows.map(r=>r[5]))]
-    const closed=new Set(data.branches.filter(b=>b.status!=='active').map(b=>b.id))
+    const closed=new Set(data.branches.concat(data.trashBranches).filter(b=>b.status!=='active').map(b=>b.id))
     const invalid=stores.filter(n=>closed.has(data.aliases[n.toLowerCase()]))
     if(invalid.length)throw Error('สาขาปิดใช้งานหรืออยู่ในถังขยะ โปรดแก้ไฟล์หรือกู้คืนก่อนนำเข้า · '+invalid.join(', '))
     const added=stores.filter(n=>!Object.hasOwn(data.aliases,n.toLowerCase()))
