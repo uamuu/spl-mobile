@@ -321,6 +321,7 @@
                     <div class="sales-title">
                         <div><h1>ยอดขาย</h1><p id="welcome-message"></p></div>
                         <div class="sales-tools">
+                            <button data-page="reports" id="open-reports">รายงาน</button>
                             <button id="open-plans" data-page="promotions">โปรโมชั่น</button>
                             <button id="open-import" data-page="import"><i data-lucide="upload"></i>นำเข้าไฟล์</button>
                         </div>
@@ -359,6 +360,7 @@
                         <select id="tier-filter" aria-label="ระดับสมาชิกสำหรับรายงาน"><option value="">ทุกระดับสมาชิก</option></select>
                         <button class="store-link" data-page="branches"><i data-lucide="store"></i>จัดการสาขา</button>
                     </div>
+                    <button type="button" class="text-button" id="reset-scope" hidden>ล้างตัวกรองทั้งหมด</button>
                     <section id="sales-empty" class="hidden">
                         <i data-lucide="store"></i>
                         <h2 id="empty-title"></h2>
@@ -738,11 +740,17 @@
                         <a class="primary-button" href="#" data-template>ดาวน์โหลดแม่แบบ Excel</a>
                     </div>
                     <div class="panel">
+                        <label class="manual-field"><input type="checkbox" id="manual-map"> จับคู่คอลัมน์เอง</label><label class="pick-sales">
+                            <span>เลือกไฟล์ Excel หรือ CSV</span>
+                            <input type="file" id="purchase-file" accept=".xlsx,.csv" aria-label="เลือกไฟล์ข้อมูลซื้อ">
+                        </label>
+                        <p id="picked-name">ลากไฟล์มาวางได้ · ไม่เกิน 10 MB</p>
+                        <details class="file-guide"><summary>ดูรูปแบบไฟล์และคอลัมน์ที่ต้องใช้</summary>
                         <p>ไอดีลูกค้า · ประเภทลูกค้า · ช่วงที่ซื้อ · สินค้าที่ซื้อ · ราคา · สาขา</p>
                         <p>ใช้ไอดีแบบข้อความเพื่อเก็บเลขศูนย์ด้านหน้า ระบุวันที่ ค.ศ. หรือ พ.ศ. เวลาไม่บังคับ ราคาคือยอดต่อแถวเป็นบาท</p>
-                        <p>ใช้ชีตแรกของ Excel (.xlsx) หรือ CSV UTF-8 ไม่เกิน 10 MB และ 50,000 รายการ</p>
+                        <p>เลือกชีตได้เมื่อเปิดไฟล์ Excel (.xlsx) หรือ CSV UTF-8 ไม่เกิน 10 MB และ 50,000 รายการ</p>
                         <p>ให้เพิ่มเฉพาะรายการใหม่ ระบบกันซ้ำเฉพาะชุดที่เหมือนกันทั้งชุด</p>
-                        <label><input type="checkbox" id="manual-map"> จับคู่คอลัมน์เอง</label><br><input type="file" id="purchase-file" accept=".xlsx,.csv" aria-label="เลือกไฟล์ข้อมูลซื้อ">
+                        </details>
                         <p role="status" id="import-status"></p>
                         <div id="preview-content"></div>
                         <button class="primary-button hidden" id="save-import">ยืนยันนำเข้า</button>
@@ -751,6 +759,8 @@
                         <h2>ประวัติการนำเข้า</h2>
                         <p>เมื่อลบไฟล์ ระบบจะย้ายไปถังขยะและไม่นับยอดขายจากไฟล์นั้น</p>
                         <p role="status" id="file-notice"></p>
+                        <input type="search" id="file-search" placeholder="ค้นหาชื่อไฟล์หรือผู้นำเข้า" aria-label="ค้นหาไฟล์ในประวัติและถังขยะ">
+                        <p id="file-count" role="status"></p>
                         <div id="batches"></div>
                         <details id="import-trash">
                           <summary id="trash-title">ถังขยะ</summary>
@@ -848,8 +858,9 @@
                         <p>เมื่อบันทึกแล้วต้องเข้าสู่ระบบใหม่ทุกอุปกรณ์</p>
                         <div class="fields">
                             <label>รหัสผ่านเดิม<input type="password" autocomplete="current-password" required></label>
-                            <label>รหัสผ่านใหม่ 12–128 ตัว<input type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+                            <label>รหัสผ่านใหม่ 6–128 ตัว<input type="password" autocomplete="new-password" minlength="6" maxlength="128" required></label>
                         </div>
+                        <label class="show-secret"><input type="checkbox"> แสดงรหัสผ่าน</label>
                         <button class="primary-button">บันทึกรหัสผ่าน</button>
                         <p role="status" id="password-status"></p>
                     </form>
@@ -858,9 +869,10 @@
                         <p>ดูข้อมูลลูกค้าได้ทุกสาขาและดาวน์โหลดรายงานได้ ไม่มีสิทธิ์นำเข้าหรือพักไฟล์</p>
                         <form id="viewer-form">
                             <div class="fields">
-                                <label>ชื่อผู้ใช้ 3–40 ตัว (a–z, 0–9, จุด, _)<input required pattern="[A-Za-z0-9_.]{3,40}" autocomplete="off"></label>
-                                <label>รหัสผ่าน 12–128 ตัว<input required type="password" autocomplete="new-password" minlength="12" maxlength="128"></label>
+                                <label>ชื่อบัญชี 3–40 ตัว (a–z, 0–9, จุด, _ หรือ -)<input required pattern="[A-Za-z0-9_.\-]{3,40}" autocomplete="off"></label>
+                                <label>รหัสผ่าน 6–128 ตัว<input required type="password" autocomplete="new-password" minlength="6" maxlength="128"></label>
                             </div>
+                            <label class="show-secret"><input type="checkbox"> แสดงรหัสผ่าน</label>
                             <button class="primary-button">เพิ่มบัญชี</button>
                         </form>
                         <p id="viewer-status" role="status"></p>

@@ -12,16 +12,27 @@ window.addEventListener('beforeinstallprompt',event=>{
     await event.prompt()
   }
 })
+for(const box of document.querySelectorAll('.show-secret input')){
+  const sync=()=>box.form.querySelectorAll('input[autocomplete$="-password"]').forEach(field=>field.type=box.checked?'text':'password')
+  box.onchange=sync
+  box.form.addEventListener('reset',()=>setTimeout(sync,0))
+}
 el('password-form').onsubmit=async event=>{
   event.preventDefault()
   const form=event.target
   try{
+    if(form.elements[0].value===form.elements[1].value)return put('password-status','รหัสใหม่ต้องต่างจากรหัสเดิม')
     await api('password',{current:form.elements[0].value,password:form.elements[1].value})
     form.reset()
+    sessionStorage.setItem('spl-password-changed','yes')
     location.reload()
   }catch(e){
-    put('password-status',e.message==='403'?'รหัสผ่านเดิมไม่ถูกต้อง':'กรุณาใช้รหัสผ่านใหม่อย่างน้อย 12 ตัว หรือลองอีกครั้งภายหลัง')
+    put('password-status',e.message==='403'?'รหัสผ่านเดิมไม่ถูกต้อง':'กรุณาใช้รหัสผ่านใหม่อย่างน้อย 6 ตัว หรือลองอีกครั้งภายหลัง')
   }
+}
+if(sessionStorage.getItem('spl-password-changed')){
+  sessionStorage.removeItem('spl-password-changed')
+  put('login-error','เปลี่ยนรหัสแล้ว กรุณาเข้าสู่ระบบด้วยรหัสใหม่')
 }
 el('viewer-form').onsubmit=async event=>{
   event.preventDefault()

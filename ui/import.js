@@ -2,7 +2,7 @@ const picker=el('purchase-file')
 const saveImport=el('save-import')
 let pendingImport
 const sendImport=confirm=>Workspace.upload(pendingImport.file,confirm)
-const dropArea=picker.parentElement
+const dropArea=picker.closest('.panel')
 dropArea.ondragover=e=>e.preventDefault()
 dropArea.ondrop=e=>{
   e.preventDefault()
@@ -15,11 +15,12 @@ picker.onchange=async()=>{
   saveImport.classList.add('hidden')
   el('preview-content').replaceChildren()
   const file=picker.files[0]
+  put('picked-name',file?file.name:'ลากไฟล์มาวางได้ · ไม่เกิน 10 MB')
   if(!file) return put('import-status','')
   if(file.size>10*1024*1024) return put('import-status','ไฟล์ใหญ่กว่า 10 MB')
   const progress=document.createElement('progress')
   progress.setAttribute('aria-label','ตรวจไฟล์')
-  picker.after(progress)
+  dropArea.querySelector(".pick-sales").after(progress)
   picker.disabled=true
   put('import-status','กำลังตรวจข้อมูล…')
   try{
@@ -31,6 +32,7 @@ picker.onchange=async()=>{
     if(result.added?.length)el('import-status').append(' · เมื่อยืนยันจะเพิ่มสาขา '+result.added.join(', '))
     saveImport.classList.remove('hidden')
   }catch(e){
+    picker.value=''
     put('import-status',e.message)
     if(e.issues){
       const button=document.createElement('button')
@@ -55,6 +57,8 @@ saveImport.onclick=async()=>{
   try{
     const result=await sendImport(pendingImport.confirm)
     put('import-status','นำเข้าแล้ว '+fmt(result.saved)+' รายการ ดูยอดรวมที่ภาพรวมระบบ')
+    put('picked-name','ลากไฟล์มาวางได้ · ไม่เกิน 10 MB')
+    fileSearch.value=''
     pendingImport=null
     picker.value=''
     el('preview-content').replaceChildren()
@@ -68,6 +72,22 @@ saveImport.onclick=async()=>{
   }catch(e){put('import-status',e.message)}
   finally{picker.disabled=saveImport.disabled=false}
 }
+const fileSearch=el('file-search')
+function filterHistory(){
+  const query=fileSearch.value.trim().toLowerCase()
+  let found=0,trashed=0
+  for(const item of document.querySelectorAll('#batches article,#trash-files article')){
+    const match=item.textContent.toLowerCase().includes(query)
+    item.hidden=!match
+    if(match){
+      found++
+      if(item.parentElement.id==='trash-files')trashed++
+    }
+  }
+  put('file-count',query?(found?'พบ '+found+' ไฟล์ รวมในถังขยะ '+trashed+' ไฟล์':'ไม่พบไฟล์ที่ค้นหา'):'')
+  if(query&&trashed)el('import-trash').open=true
+}
+fileSearch.oninput=filterHistory
 async function loadHistory(){
   const root=el('batches'),trash=el('trash-files')
   try{
@@ -120,5 +140,6 @@ async function loadHistory(){
       const container=file.deleted?trash:root
       container.append(row)
     }
+    filterHistory()
   }catch{trash.replaceChildren();root.textContent='ไม่สามารถโหลดประวัติการนำเข้าได้'}
 }

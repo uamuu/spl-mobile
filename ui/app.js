@@ -18,7 +18,12 @@ el('login-theme-button').onclick=el('quick-theme-button').onclick=()=>{
 }
 el('toggle-password').onclick=()=>{
   const input=el('password')
-  input.type=input.type==='password'?'text':'password'
+  const show=input.type==='password'
+  for(const field of [input,el('confirm-password')])if(field)field.type=show?'text':'password'
+  el('toggle-password').setAttribute('aria-label',show?'ซ่อนรหัสผ่าน':'แสดงรหัสผ่าน')
+  el('toggle-password').setAttribute('aria-pressed',String(show))
+  el('toggle-password').innerHTML=show?'<i data-lucide="eye-off"></i>':'<i data-lucide="eye"></i>'
+  lucide.createIcons()
 }
 const api=Workspace.api
 function screen(loggedIn){
@@ -36,9 +41,9 @@ el('login-form').onsubmit=async event=>{
     el('password').value=el('confirm-password').value=''
     await refresh()
   }catch(error){
-    if(error.message==='400')return put('login-error','ใช้รหัสผ่านอย่างน้อย 12 ตัว')
+    if(error.message==='400')return put('login-error','ใช้รหัสผ่านอย่างน้อย 6 ตัว')
     if(error.message==='412')return location.reload()
-    if(error.message==='403') return put('login-error','เปลี่ยนรหัสผ่านบนคอมพิวเตอร์ให้ยาวอย่างน้อย 12 ตัวก่อนเข้าใช้จากมือถือ')
+    if(error.message==='403') return put('login-error','เปลี่ยนรหัสผ่านบนคอมพิวเตอร์ให้ยาวอย่างน้อย 6 ตัวก่อนเข้าใช้จากมือถือ')
     put('login-error',error.message==='401'?'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง':error.message==='429'?'ลองอีกครั้งในหนึ่งนาที':'เชื่อมต่อไม่ได้')
   }finally{el('login-submit').disabled=false}
 }
@@ -175,6 +180,12 @@ prev.onclick=()=>{page--;customers()}
 next.onclick=()=>{page++;customers()}
 function render(){
   const {summary,trend,tiers,ranking,offers,categories}=data
+  el('reset-scope').hidden=!summary.active||(branch.value==='all'&&period.value==='all'&&!tierFilter.value)
+  el('reset-scope').onclick=()=>{
+    branch.value=period.value='all'
+    tierFilter.value=membership.value=groupFilter.value=search.value=''
+    refresh()
+  }
   put('profile-name',data.username)
   put('account-mode',Workspace.shared?'ฐานข้อมูลกลาง':'เฉพาะเครื่องนี้')
   put('profile-role',data.role==='admin'?'ผู้ดูแลระบบ':'ฝ่ายงาน (Department)')

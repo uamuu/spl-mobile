@@ -43,7 +43,7 @@ const Vault=(()=>{
     const entry=await read()
     if(create){
       if(entry)throw Error('412')
-      if(password.trim().length<12||password.length>128)throw Error('400')
+      if(password.trim().length<6||password.length>128)throw Error('400')
       const salt=crypto.getRandomValues(new Uint8Array(16))
       const session={salt,key:await keyFor(password,salt),rev:0}
       await save(session,{username,role:'admin',branches:[],aliases:{},files:[]})

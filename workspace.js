@@ -90,7 +90,7 @@ const Workspace=(()=>{
     const session=(await cloud.auth.getSession()).data.session
     if(!session)error(401)
     if(path==='password'){
-      if(body.password.trim().length<12||body.password===body.current)error(400)
+      if(body.password.trim().length<6||body.password===body.current)error(400)
       const login=await cloud.auth.signInWithPassword({email:session.user.email,password:body.current})
       if(login.error)error(403)
       if((await cloud.auth.updateUser({password:body.password})).error)error(400)
@@ -133,7 +133,7 @@ const Workspace=(()=>{
     if(!local)error(401)
     if(path.startsWith('dashboard?'))return dashboard(local.state,new URLSearchParams(path.split('?')[1]))
     if(path==='password'){
-      if(body.password.trim().length<12||body.password===body.current)error(400)
+      if(body.password.trim().length<6||body.password===body.current)error(400)
       await Vault.change(local,body.current,body.password)
       local=null;return {}
     }
@@ -251,10 +251,10 @@ const Workspace=(()=>{
       action.onclick=()=>{
         setup=!setup
         $('login-error').textContent=''
-        $('cloud-note').textContent=setup?'ตั้งรหัสผ่านอย่างน้อย 12 ตัว เก็บไฟล์ต้นฉบับไว้ด้วย เพราะหากล้างข้อมูลเว็บไซต์หรือลืมรหัสผ่าน จะกู้ข้อมูลในเครื่องไม่ได้':note
+        $('cloud-note').textContent=setup?'ตั้งรหัสผ่านอย่างน้อย 6 ตัว เก็บไฟล์ต้นฉบับไว้ด้วย เพราะหากล้างข้อมูลเว็บไซต์หรือลืมรหัสผ่าน จะกู้ข้อมูลในเครื่องไม่ได้':note
         $('login-action').textContent=setup?'สร้างบัญชีแล้วเข้าใช้งาน':'เข้าสู่ระบบ'
         $('password').autocomplete=setup?'new-password':'current-password'
-        $('password').minLength=setup?12:1
+        $('password').minLength=setup?6:1
         $('password').maxLength=128
         $('login-heading').textContent=setup?'สร้างบัญชีในเครื่อง':'เข้าสู่ระบบ'
         $('confirm-wrap').hidden=!setup
