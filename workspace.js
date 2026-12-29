@@ -208,12 +208,22 @@ const Workspace=(()=>{
         default:error(400)
       }
     }else if(path==='import'){
-      if(state.files.some(f=>f.batch===body.batch))error(409)
+      const prior=state.files.find(f=>f.batch===body.batch)
+      if(body.confirmUpload){
+        const linked=new Set(body.rows.map(r=>state.aliases[r[5].trim().toLowerCase()]))
+        for(const b of state.branches)if(linked.has(b.id)&&body.restoreIds.includes(b.id))b.status='active'
+      }
+      if(prior&&!body.confirmUpload)error(409)
       const dates=body.rows.map(r=>r[2].slice(0,10)).sort()
       const blocked=new Set(state.branches.filter(b=>b.status&&b.status!=='active').map(b=>b.id))
       for(const r of body.rows)if(blocked.has(register(state,r[5])))error('inactive')
+      if(prior){
+        Object.assign(prior,{enabled:true,deleted:null,wasEnabled:null})
+        result={ok:true,saved:0,reused:true}
+      }else{
       state.files.push({entries:body.rows,batch:body.batch,filename:body.name,actor:state.username,created:new Date().toISOString(),enabled:true,n:body.rows.length,first:dates[0],last:dates.at(-1),amount:body.rows.reduce((n,r)=>n+r[4],0)/100})
       result.saved=body.rows.length
+      }
     }else error(404)
     state.events=[{stamp:new Date().toISOString(),username:state.username,action:body.action?path+'/'+body.action:path,detail:path==='membership'?body.code+' '+body.previous+' → '+body.tier:body.name||body.batch||body.status+' '+body.ids},...(state.events||[])].slice(0,100)
     await Vault.save(local,state)
@@ -229,15 +239,14 @@ const Workspace=(()=>{
     preview=null
     const rows=await Sheet.read(file,replacements)
     const duplicates=rows.length-new Set(rows.map(r=>JSON.stringify(r))).size
-    if(duplicates&&!window.confirm('มีแถวซ้ำกัน '+duplicates+' รายการ หากเก็บไว้ยอดรวมจะนับทุกแถว ต้องการดูตัวอย่างต่อหรือไม่?'))throw Error('ยกเลิกแล้ว')
     const stores=[...new Set(rows.map(r=>r[5]))]
     const closed=new Set(data.branches.concat(data.trashBranches).filter(b=>b.status!=='active').map(b=>b.id))
     const invalid=stores.filter(n=>closed.has(data.aliases[n.toLowerCase()]))
     const added=stores.filter(n=>!Object.hasOwn(data.aliases,n.toLowerCase()))
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)))
     const batch=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')
-    preview=invalid.length?null:{rows,batch,name:file.name}
-    return {invalid,added,headers:Sheet.headers,batch,count:rows.length,total:rows.reduce((s,r)=>s+r[4],0)/100,
+    preview={rows,batch,name:file.name,confirmUpload:true,restoreIds:invalid.map(n=>data.aliases[n.toLowerCase()])}
+    return {duplicates,invalid,added,headers:Sheet.headers,batch,count:rows.length,total:rows.reduce((s,r)=>s+r[4],0)/100,
       sample:rows.slice(0,10).map(([id,t,time,item,cents,b])=>[id,t,time.replace('T',' '),item,cents/100,b])}
   }
   async function init(){

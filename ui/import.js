@@ -26,7 +26,7 @@ directFile.onclick=async()=>{
 }
 pasteSales.oninput=()=>{
   saveImport.classList.add('hidden')
-  el('resolve-branches')?.remove()
+  el('branch-options')?.remove()
   el('preview-content').replaceChildren()
   put('import-status','')
 }
@@ -55,7 +55,7 @@ checkPaste.onclick=()=>{
 }
 picker.onchange=()=>previewSalesFile(picker.files[0])
 async function previewSalesFile(file,replacements=new Map()){
-  el('resolve-branches')?.remove()
+  el('branch-options')?.remove()
   pendingImport=null
   el('validation-errors')?.remove()
   saveImport.classList.add('hidden')
@@ -77,7 +77,11 @@ async function previewSalesFile(file,replacements=new Map()){
     table('preview',result.headers,result.sample)
     put('import-status','พบ '+fmt(result.count)+' รายการ รวม '+fmt(result.total)+' บาท · ตัวอย่าง '+result.sample.length+' รายการแรก')
     if(result.added?.length)el('import-status').append(' · เมื่อยืนยันจะเพิ่มสาขา '+result.added.join(', '))
+    if(result.duplicates)el('import-status').append(' · มีแถวซ้ำ '+result.duplicates+' แถว ยอดรวมรวมทุกแถวแล้ว')
+    if(result.invalid)el('import-status').append(' · หากข้อมูลตรงทั้งชุด จะเปิดใช้ไฟล์เดิมแทนการเพิ่มซ้ำ')
+    saveImport.classList.remove('hidden')
     if(result.invalid?.length){
+      el('import-status').append(' · เมื่อยืนยันจะเปิดสาขาเดิมพร้อมยอดจากไฟล์ที่ใช้งานอยู่ ได้แก่ '+result.invalid.join(', '))
       const form=document.createElement('form')
       form.id='resolve-branches'
       const note=document.createElement('p')
@@ -108,9 +112,14 @@ async function previewSalesFile(file,replacements=new Map()){
         })
         previewSalesFile(file,next)
       }
-      el('preview-content').after(form)
-      el('import-status').append(' · ยังไม่บันทึก กรุณาแก้สาขาใต้ตาราง')
-    }else saveImport.classList.remove('hidden')
+      const details=document.createElement('details')
+      const summary=document.createElement('summary')
+      summary.textContent='เปลี่ยนชื่อสาขาแทนการเปิดสาขาเดิม'
+      details.append(summary,form)
+      details.id='branch-options'
+      el('preview-content').after(details)
+      details.ontoggle=()=>details.isConnected&&saveImport.classList.toggle('hidden',details.open)
+    }
   }catch(e){
     picker.value=''
     if(e.preview)table('preview',e.preview.headers,e.preview.sample)
@@ -148,8 +157,16 @@ saveImport.onclick=async()=>{
     tierFilter.value=''
     period.value=branch.value='all'
     search.value=''
+    el('branch-options')?.remove()
     await refresh()
-    await loadHistory()
+    document.querySelector('.nav-item[data-page="dashboard"]').click()
+    el('upload-receipt')?.remove()
+    const receipt=document.createElement('p')
+    receipt.id='upload-receipt'
+    receipt.setAttribute('role','status')
+    receipt.textContent=result.reused?'เปิดใช้ข้อมูลชุดเดิมแล้ว ไม่เพิ่มยอดซ้ำ':'อัปโหลดสำเร็จ '+fmt(result.saved)+' รายการ'
+    el('page-dashboard').prepend(receipt)
+    setTimeout(()=>receipt.remove(),10000)
   }catch(e){put('import-status',e.message)}
   finally{picker.disabled=directFile.disabled=pasteSales.disabled=checkPaste.disabled=saveImport.disabled=false}
 }

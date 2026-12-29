@@ -135,3 +135,7 @@
 #resolve-branches input{font:inherit;padding:10px;min-width:0;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
 #preview-content{overflow:auto;max-height:40vh}
 #import-status:not(:empty){padding:12px;background:var(--accent-soft);border-radius:10px}
+
+#upload-receipt{padding:12px;background:var(--accent-soft);border-radius:10px;margin-bottom:12px}
+#save-import{margin:8px 0 16px;width:100%;min-height:50px}
+#branch-options summary{padding:14px 0;cursor:pointer}
