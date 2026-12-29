@@ -7,27 +7,69 @@ dropArea.ondragover=e=>e.preventDefault()
 dropArea.ondrop=e=>{
   e.preventDefault()
   if(picker.disabled||e.dataTransfer.files.length!==1)return
-  picker.files=e.dataTransfer.files
-  picker.onchange()
+  picker.value=""
+  previewSalesFile(e.dataTransfer.files[0])
 }
 picker.addEventListener("click",()=>{picker.value=""})
 picker.addEventListener("cancel",()=>picker.onchange())
-picker.onchange=async()=>{
+const directFile=el('direct-file'), pasteSales=el('paste-sales'), checkPaste=el('check-paste')
+directFile.hidden=typeof window.showOpenFilePicker!=='function'
+directFile.onclick=async()=>{
+  try{
+    const [handle]=await window.showOpenFilePicker()
+    const file=await handle.getFile()
+    picker.value=''
+    await previewSalesFile(file)
+  }catch(e){
+    if(e.name!=='AbortError')put('import-status','เปิดไฟล์โดยตรงไม่ได้ ลองลากไฟล์มาวางหรือคัดลอกตารางจาก Excel')
+  }
+}
+pasteSales.oninput=()=>{
+  saveImport.classList.add('hidden')
+  el('preview-content').replaceChildren()
+  put('import-status','')
+}
+checkPaste.onclick=()=>{
+  const raw=pasteSales.value
+  if(!raw.trim())return put('import-status','กรุณาวางข้อมูลพร้อมหัวคอลัมน์')
+  if(raw.length>10485760)return put('import-status','ข้อมูลใหญ่กว่า 10 MB')
+  let csv=raw
+  if(raw.includes('\t')){
+    let quoted=false, field=''
+    csv=''
+    for(let i=0;i<=raw.length;i++){
+      const c=raw[i]
+      if(c==='"'&&(quoted||!field)){
+        if(quoted&&raw[i+1]==='"'){field+='"';i++}
+        else quoted=!quoted
+      }else if(i===raw.length||(!quoted&&(c==='\t'||c==='\n'))){
+        csv+='"'+field.replaceAll('"','""')+'"'+(c==='\t'?',':c||'')
+        field=''
+      }else field+=c
+    }
+    if(quoted)return put('import-status','ตรวจเครื่องหมายคำพูดในตารางอีกครั้ง')
+  }
+  picker.value=''
+  previewSalesFile(new File([csv],'Excel-'+Date.now()+'.csv',{type:'text/csv'}))
+}
+picker.onchange=()=>previewSalesFile(picker.files[0])
+async function previewSalesFile(file){
   el('validation-errors')?.remove()
   saveImport.classList.add('hidden')
   el('preview-content').replaceChildren()
-  const file=picker.files[0]
+
   put('picked-name',file?file.name:'ลากไฟล์มาวางได้ · ไม่เกิน 10 MB')
   if(!file) return put('import-status','')
   if(file.size>10*1024*1024) return put('import-status','ไฟล์ใหญ่กว่า 10 MB')
   const progress=document.createElement('progress')
   progress.setAttribute('aria-label','ตรวจไฟล์')
   dropArea.querySelector(".pick-sales").after(progress)
-  picker.disabled=true
+  picker.disabled=directFile.disabled=pasteSales.disabled=checkPaste.disabled=true
   put('import-status','กำลังตรวจข้อมูล…')
   try{
     pendingImport={file}
     const result=await sendImport()
+    pasteSales.value=""
     pendingImport.confirm=result.batch
     table('preview',result.headers,result.sample)
     put('import-status','พบ '+fmt(result.count)+' รายการ รวม '+fmt(result.total)+' บาท · ตัวอย่าง '+result.sample.length+' รายการแรก')
@@ -52,10 +94,10 @@ picker.onchange=async()=>{
       el('import-status').after(button)
     }
   }
-  finally{progress.remove();picker.disabled=false}
+  finally{progress.remove();picker.disabled=directFile.disabled=pasteSales.disabled=checkPaste.disabled=false}
 }
 saveImport.onclick=async()=>{
-  picker.disabled=saveImport.disabled=true
+  picker.disabled=directFile.disabled=pasteSales.disabled=checkPaste.disabled=saveImport.disabled=true
   try{
     const result=await sendImport(pendingImport.confirm)
     put('import-status','นำเข้าแล้ว '+fmt(result.saved)+' รายการ ดูยอดรวมที่ภาพรวมระบบ')
@@ -72,7 +114,7 @@ saveImport.onclick=async()=>{
     await refresh()
     await loadHistory()
   }catch(e){put('import-status',e.message)}
-  finally{picker.disabled=saveImport.disabled=false}
+  finally{picker.disabled=directFile.disabled=pasteSales.disabled=checkPaste.disabled=saveImport.disabled=false}
 }
 const fileSearch=el('file-search')
 function filterHistory(){

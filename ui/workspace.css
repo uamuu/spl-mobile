@@ -126,3 +126,7 @@
 .file-guide summary::before{content:'＋'}
 .file-guide[open] summary::before{content:'−'}
 @media(max-width:750px){.sales-filters .store-link{grid-column:auto;min-height:44px}}
+
+#direct-file[hidden]{display:none}
+#direct-file{margin-top:12px}
+#paste-sales{display:block;box-sizing:border-box;width:100%;padding:10px;margin:8px 0;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;font:inherit}
