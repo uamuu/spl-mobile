@@ -10,6 +10,8 @@ dropArea.ondrop=e=>{
   picker.files=e.dataTransfer.files
   picker.onchange()
 }
+picker.addEventListener("click",()=>{picker.value=""})
+picker.addEventListener("cancel",()=>picker.onchange())
 picker.onchange=async()=>{
   el('validation-errors')?.remove()
   saveImport.classList.add('hidden')
