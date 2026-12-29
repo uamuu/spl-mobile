@@ -26,6 +26,7 @@ const Workspace=(()=>{
     for(const file of files)if(file.enabled){
       for(const [code,tier,time,,,source] of file.entries){
         const key=aliases[source.trim().toLowerCase()]
+        if(index.get(key)?.status==='deleted')continue
         if(time<start||(selected!=='all'&&selected!==String(key)))continue
         if(!current.has(code)||time>=current.get(code).time)current.set(code,{time,tier:overrides.get(code)||tier})
       }
@@ -37,7 +38,7 @@ const Workspace=(()=>{
         const key=aliases[source.trim().toLowerCase()]
         const store=index.get(key)
         if(store){store.links++;store.sales+=cents;store.customers.add(code)}
-        if(!file.enabled)continue
+        if(!file.enabled||store?.status==='deleted')continue
         ids.add(code)
         if(time<start||(selected!=='all'&&selected!==String(key)))continue
         if(target&&current.get(code)?.tier!==target)continue

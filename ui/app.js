@@ -231,8 +231,8 @@ function render(){
   else notice('วันที่ซื้อล่าสุดในชุดที่เลือก '+data.daily.at(-1).day)
   const dormant=data.customers.filter(c=>c.lag>=90).length
   if(dormant)notice('ไม่พบการซื้ออย่างน้อย 90 วันถึงวันขายล่าสุด '+fmt(dormant)+' ราย')
-  const closed=data.branches.filter(b=>['inactive','deleted'].includes(b.status)).length
-  if(closed)notice('ปิดใช้งานหรืออยู่ในถังขยะ '+closed+' สาขา')
+  const closed=data.branches.filter(b=>b.status==='inactive').length
+  if(closed)notice('ปิดใช้งาน '+closed+' สาขา')
   search.oninput()
 }
 el('export').onclick=()=>{
@@ -253,9 +253,11 @@ async function refresh(){
     tierFilter.length=1
     for(const t of new Set([...(data.tierOptions||[]),activeTier]))if(t)tierFilter.add(new Option(t,t))
     tierFilter.value=activeTier
+    const visible=data.branches.filter(b=>b.status!=='deleted')
     const selected=branch.value
+    if(selected!=='all'&&!visible.some(b=>String(b.id)===selected)){branch.value='all';return refresh()}
     branch.length=1
-    for(const b of data.branches) branch.add(new Option(b.name,b.id))
+    for(const b of visible) branch.add(new Option(b.name,b.id))
     if(data.role==='admin') branch.add(new Option('＋ เพิ่มสาขา…','new'))
     branch.value=selected
     branch.dataset.current=selected

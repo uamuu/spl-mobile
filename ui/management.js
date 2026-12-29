@@ -29,6 +29,7 @@ const BranchPanel=(()=>{
       try{
         await api('branches/status',{ids:items.map(b=>b.id),status})
         if(items.some(b=>String(b.id)===branch.value))branch.value='all'
+        if(status==='deleted')tierFilter.value=''
         await refresh()
         put('store-notice',title+'แล้ว')
       }catch(e){put('store-notice',e.message==='linked'?'มีรายการเชื่อมโยง ลบถาวรไม่ได้':'บันทึกไม่ได้ กรุณาโหลดข้อมูลใหม่')}
