@@ -130,3 +130,8 @@
 #direct-file[hidden]{display:none}
 #direct-file{margin-top:12px}
 #paste-sales{display:block;box-sizing:border-box;width:100%;padding:10px;margin:8px 0;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;font:inherit}
+
+#resolve-branches label{display:grid;gap:4px;margin:12px 0;overflow-wrap:anywhere}
+#resolve-branches input{font:inherit;padding:10px;min-width:0;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+#preview-content{overflow:auto;max-height:40vh}
+#import-status:not(:empty){padding:12px;background:var(--accent-soft);border-radius:10px}

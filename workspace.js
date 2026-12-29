@@ -220,25 +220,24 @@ const Workspace=(()=>{
     return result
   }
   async function api(path,body){return cloud?cloudAPI(path,body):localAPI(path,body)}
-  async function upload(file,confirm){
+  async function upload(file,confirm,replacements){
     if(confirm){
       if(!preview||preview.batch!==confirm)throw Error('เลือกไฟล์ใหม่อีกครั้ง')
       try{const result=await api('import',preview);preview=null;return result}
       catch(e){if(e.message==='inactive')throw Error('มีสาขาที่ปิดหรืออยู่ในถังขยะ โปรดตรวจสอบก่อนนำเข้า');throw Error(e.message==='409'?'มีข้อมูลชุดนี้แล้ว ตรวจดูประวัติหรือถังขยะ':'บันทึกไม่สำเร็จ ลองเข้าสู่ระบบใหม่และตรวจสอบขนาดไฟล์')}
     }
     preview=null
-    const rows=await Sheet.read(file)
+    const rows=await Sheet.read(file,replacements)
     const duplicates=rows.length-new Set(rows.map(r=>JSON.stringify(r))).size
     if(duplicates&&!window.confirm('มีแถวซ้ำกัน '+duplicates+' รายการ หากเก็บไว้ยอดรวมจะนับทุกแถว ต้องการดูตัวอย่างต่อหรือไม่?'))throw Error('ยกเลิกแล้ว')
     const stores=[...new Set(rows.map(r=>r[5]))]
     const closed=new Set(data.branches.concat(data.trashBranches).filter(b=>b.status!=='active').map(b=>b.id))
     const invalid=stores.filter(n=>closed.has(data.aliases[n.toLowerCase()]))
-    if(invalid.length)throw Error('สาขาปิดใช้งานหรืออยู่ในถังขยะ โปรดแก้ไฟล์หรือกู้คืนก่อนนำเข้า · '+invalid.join(', '))
     const added=stores.filter(n=>!Object.hasOwn(data.aliases,n.toLowerCase()))
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)))
     const batch=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')
-    preview={rows,batch,name:file.name}
-    return {added,headers:Sheet.headers,batch,count:rows.length,total:rows.reduce((s,r)=>s+r[4],0)/100,
+    preview=invalid.length?null:{rows,batch,name:file.name}
+    return {invalid,added,headers:Sheet.headers,batch,count:rows.length,total:rows.reduce((s,r)=>s+r[4],0)/100,
       sample:rows.slice(0,10).map(([id,t,time,item,cents,b])=>[id,t,time.replace('T',' '),item,cents/100,b])}
   }
   async function init(){

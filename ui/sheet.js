@@ -71,7 +71,7 @@ function parse(grid){
 }
 function validate(grid){
   if(grid.length>50001)throw Error('เปิดได้สูงสุด 50,000 รายการต่อไฟล์')
-  const valid=[],issues=[]
+  const valid=[],issues=[],sample=[]
   for(let i=1;i<grid.length;i++){
     const row=grid[i]
     const missing=headers.filter((_,j)=>!String(row[j]??'').trim())
@@ -80,11 +80,15 @@ function validate(grid){
       const [r]=parse([headers,row])
       valid.push([r.id,r.tier,r.date,r.item,r.amount,r.branch])
     }catch{reason='ตรวจสอบราคา ไอดี ความยาวข้อความ หรือสูตร Excel'}
-    if(reason)issues.push([grid.lineNumbers[i-1],reason])
+    if(reason){
+      issues.push([grid.lineNumbers[i-1],reason])
+      if(sample.length<10)sample.push([grid.lineNumbers[i-1],reason,...row.map(v=>String(v??'').slice(0,200))])
+    }
   }
   if(issues.length){
     const error=Error('ไม่บันทึกทั้งไฟล์ · พบ '+issues.length+' แถวที่ต้องแก้ เริ่มที่แถว '+issues[0][0]+' '+issues[0][1])
     error.issues=issues
+    error.preview={headers:['แถว','สาเหตุ',...headers],sample}
     throw error
   }
   if(!valid.length)throw Error('ไม่มีรายการซื้อในไฟล์')
@@ -109,7 +113,7 @@ async function template(event){
   link.download='SPL-sales.xlsx';link.click()
   setTimeout(()=>URL.revokeObjectURL(link.href),5000)
 }
-async function read(file){
+async function read(file,replacements){
     if(file.size>10485760)throw Error('ไฟล์ต้องไม่เกิน 10 MB')
     const bytes=await file.arrayBuffer()
     let grid
@@ -125,6 +129,7 @@ async function read(file){
       sheet.eachRow((row,n)=>{grid[n-1]=row.values.slice(1)})
     }else throw Error('เลือกไฟล์ .xlsx หรือ .csv')
     grid=await Columns.map(grid,headers,document.getElementById('manual-map').checked)
+    if(replacements)for(const row of grid.slice(1))row[5]=replacements.get(String(row[5]).trim())??row[5]
     return validate(grid)
 }
 return {headers,read,template,excel}

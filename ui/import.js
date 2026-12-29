@@ -1,7 +1,7 @@
 const picker=el('purchase-file')
 const saveImport=el('save-import')
 let pendingImport
-const sendImport=confirm=>Workspace.upload(pendingImport.file,confirm)
+const sendImport=confirm=>Workspace.upload(pendingImport.file,confirm,pendingImport.replacements)
 const dropArea=picker.closest('.panel')
 dropArea.ondragover=e=>e.preventDefault()
 dropArea.ondrop=e=>{
@@ -26,6 +26,7 @@ directFile.onclick=async()=>{
 }
 pasteSales.oninput=()=>{
   saveImport.classList.add('hidden')
+  el('resolve-branches')?.remove()
   el('preview-content').replaceChildren()
   put('import-status','')
 }
@@ -53,7 +54,9 @@ checkPaste.onclick=()=>{
   previewSalesFile(new File([csv],'Excel-'+Date.now()+'.csv',{type:'text/csv'}))
 }
 picker.onchange=()=>previewSalesFile(picker.files[0])
-async function previewSalesFile(file){
+async function previewSalesFile(file,replacements=new Map()){
+  el('resolve-branches')?.remove()
+  pendingImport=null
   el('validation-errors')?.remove()
   saveImport.classList.add('hidden')
   el('preview-content').replaceChildren()
@@ -67,16 +70,50 @@ async function previewSalesFile(file){
   picker.disabled=directFile.disabled=pasteSales.disabled=checkPaste.disabled=true
   put('import-status','กำลังตรวจข้อมูล…')
   try{
-    pendingImport={file}
+    pendingImport={file,replacements}
     const result=await sendImport()
     pasteSales.value=""
     pendingImport.confirm=result.batch
     table('preview',result.headers,result.sample)
     put('import-status','พบ '+fmt(result.count)+' รายการ รวม '+fmt(result.total)+' บาท · ตัวอย่าง '+result.sample.length+' รายการแรก')
     if(result.added?.length)el('import-status').append(' · เมื่อยืนยันจะเพิ่มสาขา '+result.added.join(', '))
-    saveImport.classList.remove('hidden')
+    if(result.invalid?.length){
+      const form=document.createElement('form')
+      form.id='resolve-branches'
+      const note=document.createElement('p')
+      note.textContent='สาขาต่อไปนี้ปิดหรืออยู่ในถังขยะ ระบุชื่อสาขาที่เปิดอยู่หรือชื่อใหม่สำหรับไฟล์นี้เท่านั้น'
+      form.append(note)
+      const fields=result.invalid.map(name=>{
+        const label=document.createElement('label')
+        label.textContent=name+' → '
+        const input=document.createElement('input')
+        input.required=true
+        input.maxLength=200
+        input.placeholder='ชื่อสาขาที่จะใช้'
+        label.append(input)
+        form.append(label)
+        return input
+      })
+      const retry=document.createElement('button')
+      retry.className='primary-button'
+      retry.textContent='ตรวจตัวอย่างอีกครั้ง'
+      form.append(retry)
+      form.onsubmit=event=>{
+        event.preventDefault()
+        const next=new Map(replacements)
+        result.invalid.forEach((name,i)=>{
+          const value=fields[i].value.trim()
+          for(const [key,old] of replacements)if(old===name)next.set(key,value)
+          next.set(name,value)
+        })
+        previewSalesFile(file,next)
+      }
+      el('preview-content').after(form)
+      el('import-status').append(' · ยังไม่บันทึก กรุณาแก้สาขาใต้ตาราง')
+    }else saveImport.classList.remove('hidden')
   }catch(e){
     picker.value=''
+    if(e.preview)table('preview',e.preview.headers,e.preview.sample)
     put('import-status',e.message)
     if(e.issues){
       const button=document.createElement('button')
@@ -94,7 +131,7 @@ async function previewSalesFile(file){
       el('import-status').after(button)
     }
   }
-  finally{progress.remove();picker.disabled=directFile.disabled=pasteSales.disabled=checkPaste.disabled=false}
+  finally{el("import-status").scrollIntoView({block:"center"});progress.remove();picker.disabled=directFile.disabled=pasteSales.disabled=checkPaste.disabled=false}
 }
 saveImport.onclick=async()=>{
   picker.disabled=directFile.disabled=pasteSales.disabled=checkPaste.disabled=saveImport.disabled=true
