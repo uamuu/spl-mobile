@@ -165,6 +165,13 @@ saveImport.onclick=async()=>{
     receipt.id='upload-receipt'
     receipt.setAttribute('role','status')
     receipt.textContent=result.reused?'เปิดใช้ข้อมูลชุดเดิมแล้ว ไม่เพิ่มยอดซ้ำ':'อัปโหลดสำเร็จ '+fmt(result.saved)+' รายการ'
+    if(typeof Workspace!=='undefined'&&Workspace.shared){
+      const line=document.createElement('button')
+      line.className='secondary-button'
+      line.textContent='ดูรายงาน LINE ล่าสุด'
+      line.onclick=()=>Workspace.openLine(line)
+      receipt.append(' ',line)
+    }
     el('page-dashboard').prepend(receipt)
     setTimeout(()=>receipt.remove(),10000)
   }catch(e){put('import-status',e.message)}
@@ -204,6 +211,13 @@ async function loadHistory(){
       info.textContent=[file.created?new Date(file.created).toLocaleString('th-TH'):'ไม่ทราบวันนำเข้า',file.actor,file.first+' ถึง '+file.last,fmt(file.n)+' รายการ','฿'+fmt(file.amount)].filter(Boolean).join(' · ')
       const actions=document.createElement('div')
       actions.className='file-actions'
+      if(file.enabled&&!file.deleted&&typeof Workspace!=='undefined'&&Workspace.shared){
+        const line=document.createElement('button')
+        line.className='secondary-button'
+        line.textContent='ดูรายงาน LINE'
+        line.onclick=()=>Workspace.openLine(line,file.batch)
+        actions.append(line)
+      }
       function addAction(action,label,impact){
         const button=document.createElement('button')
         button.className='secondary-button'

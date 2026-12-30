@@ -387,24 +387,64 @@ const Workspace=(()=>{
     $('logout-extra').onclick=()=>$('logout-button').click()
     for(const link of document.querySelectorAll('[data-template]'))link.onclick=Sheet.template
   }
-  async function lineReport(){
+  let generation=0
+  async function openLine(button,fileKey){
+    button.disabled=true
+    try{
+      const url=new URL(location.href)
+      if(fileKey){
+        const {data,error}=await cloud.rpc('spl_line_prepare',{file_key:fileKey})
+        if(error||!data)throw Error()
+        url.searchParams.set('report',data)
+      }else url.searchParams.delete('report')
+      history.replaceState(null,'',url)
+      if(location.hash==='#reports')lineReport()
+      else $('open-reports').click()
+      $('line-panel').scrollIntoView({block:'center'})
+    }catch{alert('เปิดรายงานไม่ได้ โปรดตรวจว่าไฟล์ยังใช้งานอยู่')}
+    finally{button.disabled=false}
+  }
+  async function lineReport(attempt=0){
+    const current=++generation,send=$('line-send')
+    send.classList.add('hidden')
+    send.onclick=null
+    $('line-latest').onclick=e=>openLine(e.currentTarget)
     const status=$('line-state'),download=$('line-excel'),check=$('line-check')
     const wanted=new URLSearchParams(location.search).get('report')
     $('line-panel').classList.remove('hidden')
-    check.onclick=lineReport
+    check.onclick=()=>lineReport()
     check.disabled=true
     download.classList.add('hidden')
     $('line-description').textContent=''
     status.textContent='กำลังตรวจรายงาน…'
     try{
       const {data:record,error}=await cloud.rpc('spl_line_report',{wanted})
+      if(current!==generation)return
       if(error)throw error
       if(!record){status.textContent=wanted?'ไม่พบรายงานหรือไฟล์ถูกปิดใช้งาน':'ยังไม่มีรายงานจากการอัปโหลดใหม่';return}
-      const states={queued:'รอประมวลผล',processing:'กำลังจัดทำรายงาน',accepted:'LINE รับคำขอแล้ว',failed:'ส่งไม่สำเร็จ ตรวจสอบการตั้งค่า LINE OA',unconfigured:'ยังไม่ได้ส่ง กรุณาตั้งค่า LINE OA และผู้รับ'}
-      status.textContent=new Date(record.created).toLocaleString('th-TH')+' · '+(states[record.state]||'ไม่ทราบสถานะ')
+      const states={queued:'รอประมวลผล',processing:'กำลังจัดทำรายงาน',ready:'ยังไม่ส่ง · ตรวจข้อความก่อนส่งให้ผู้รับที่ตั้งไว้ 1 คน',sending:'กำลังส่ง กรุณาตรวจสถานะอีกครั้ง',uncertain:'ยังยืนยันผลไม่ได้ ตรวจ LINE ก่อนลองอีกครั้งใน 2 นาที',accepted:'LINE รับคำขอแล้ว',failed:'จัดทำไม่สำเร็จ เปิดจากประวัติไฟล์เพื่อลองใหม่',unconfigured:'เปิดจากประวัติไฟล์เพื่อสร้างรายงานใหม่'}
+      if(['queued','processing','sending'].includes(record.state)&&attempt<30)setTimeout(()=>{
+        if(generation===current&&location.hash==='#reports')lineReport(attempt+1)
+      },2000)
+      status.textContent=(record.filename||'')+' · '+new Date(record.created).toLocaleString('th-TH')+' · '+(states[record.state]||'ไม่ทราบสถานะ')
       const report=record.report
       if(!report)return
-      $('line-description').textContent=report.heading+'\n'+report.summary
+      $('line-description').textContent=report.message||report.heading+'\n'+report.summary
+      if(report.message&&(record.state==='ready'||(record.retry&&['sending','uncertain'].includes(record.state)))){
+        send.classList.remove('hidden')
+        send.disabled=false
+        send.onclick=async()=>{
+          if(current!==generation||send.disabled||!confirm('ส่งรายงาน '+record.filename+' ให้ผู้รับ LINE ที่ตั้งไว้ 1 คนทันทีหรือไม่?'))return
+          send.disabled=true
+          status.textContent='กำลังส่ง…'
+          try{
+            const {error}=await cloud.functions.invoke('spl-line-confirm',{body:{id:record.id,confirm:true}})
+            if(error)throw error
+          }catch(e){
+            if(current===generation)alert(e.context?.status===503?'ยังไม่ได้ตั้งค่า LINE':'ตรวจสอบสถานะก่อนลองอีกครั้ง')
+          }finally{if(current===generation)lineReport()}
+        }
+      }
       download.classList.remove('hidden')
       download.onclick=async()=>{
         download.disabled=true
@@ -431,5 +471,5 @@ const Workspace=(()=>{
     }catch{status.textContent='เปิดรายงานไม่ได้ ตรวจสอบสิทธิ์ผู้ดูแลและการเชื่อมต่อ'}
     finally{check.disabled=false}
   }
-  return {api,upload,init,lineReport,shared:!!cloud}
+  return {api,upload,init,lineReport,openLine,shared:!!cloud}
 })()
