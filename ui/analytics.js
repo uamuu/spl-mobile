@@ -20,8 +20,35 @@ function classify(list,asOf){
   }
   return groups.filter(g=>g.count)
 }
+function prepareArtwork(idea){
+  const prompt=el('art-prompt'),dialog=el('promo-art')
+  prompt.value='สร้างภาพโฆษณาโปรโมชั่นอุปกรณ์ฟิตเนสของ SPL Members สำหรับโซเชียลมีเดีย ใช้สีกรมท่า ขาว และทอง ภาพสินค้าสมจริง จัดวางให้มีพื้นที่ว่าง อ่านง่ายบนมือถือ\nแนวคิด: '+idea+'\nใช้ข้อความภาษาไทยสั้นและสะกดถูกต้อง ห้ามเติมราคาหรือเงื่อนไขที่ไม่ได้ระบุ'
+  const reset=()=>put('art-status','')
+  reset()
+  prompt.oninput=el('art-format').onchange=reset
+  el('copy-art').onclick=async()=>{
+    if(!prompt.value.trim())return put('art-status','กรุณาใส่คำสั่งก่อน')
+    const text='ขนาดภาพ '+el('art-format').value+'\n'+prompt.value.trim()
+    try{
+      await navigator.clipboard.writeText(text)
+      put('art-status','คัดลอกแล้ว เปิด Gemini แล้ววางคำสั่งได้เลย')
+    }catch{
+      prompt.focus()
+      prompt.select()
+      put('art-status','เลือกข้อความให้แล้ว กดคัดลอกเอง และระบุขนาดภาพ '+el('art-format').value+' ใน Gemini')
+    }
+  }
+  dialog.showModal()
+}
 function forecast(){
+  const audience=el('audience')
+  el('plans').querySelectorAll('article').forEach((card,i)=>{
+    const active=i===audience.selectedIndex
+    card.classList.toggle('chosen',active)
+    card.querySelector('button').setAttribute('aria-pressed',String(active))
+  })
   const inputs=['rate','basket','discount'].map(el)
+  el('sim-art').disabled=inputs.some(i=>!i.value||!i.validity.valid)||!audience.value||Number(el('discount').value)<=0
   if(inputs.some(i=>!i.value||!i.validity.valid)) return put('estimate','ตรวจสอบยอดซื้อและเปอร์เซ็นต์ 0 ถึง 100')
   const [rate,basket,discount]=inputs.map(i=>Number(i.value))
   const count=Math.round(Number(el('audience').value)*rate/100)
@@ -59,10 +86,30 @@ function showInsights(){
   for(const g of groups){
     const card=document.createElement('article')
     const title=document.createElement('strong')
-    title.textContent=g.name+' · '+fmt(g.count)+' คน'
+    title.textContent=g.name
+    card.dataset.kind=String(strategies.findIndex(row=>row[0]===g.name))
+    const count=document.createElement('b')
+    count.textContent=fmt(g.count)+' คน'
+    title.append(count)
     const reason=document.createElement('p')
-    reason.textContent=g.rule+' · เฉลี่ย ฿'+fmt(g.amount/g.days)+' ต่อวันซื้อ'
-    card.append(title,reason,g.action)
+    reason.textContent=g.rule+' · เฉลี่ย ฿'+(g.amount/g.days).toLocaleString('th-TH',{maximumFractionDigits:2})+' ต่อวันซื้อ'
+    const action=document.createElement('div')
+    action.className='plan-action'
+    action.textContent=g.action
+    const budget=document.createElement('button')
+    budget.className='primary-button'
+    budget.textContent='จำลองงบกลุ่มนี้ ↓'
+    budget.onclick=()=>{
+      audience.selectedIndex=groups.indexOf(g)
+      forecast()
+      audience.focus({preventScroll:true})
+      el('sim').scrollIntoView({block:'start'})
+    }
+    const art=document.createElement('button')
+    art.className='secondary-button'
+    art.textContent='ทำภาพกับ Gemini ↗'
+    art.onclick=()=>prepareArtwork(g.action)
+    card.append(title,reason,action,budget,art)
     plans.append(card)
     audience.add(new Option(g.name+' ('+g.count+')',g.count))
     groupFilter.add(new Option(g.name,g.name))
@@ -75,6 +122,8 @@ function showInsights(){
   }
   el('sim').classList.toggle('hidden',!groups.length)
   el('sim').oninput=forecast
+  el('sim-art').onclick=()=>prepareArtwork('แคมเปญ'+groups[audience.selectedIndex].name+' ส่วนลด '+el('discount').value+'%')
+
   el('view-group').onclick=()=>{
     groupFilter.value=groups[audience.selectedIndex].name
     search.value=''

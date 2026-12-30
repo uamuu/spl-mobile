@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="ui/animation.css?rev=f34aa63a6731">
     <link rel="stylesheet" href="ui/insights.css?rev=d3d0e7fc2d81">
     <link rel="stylesheet" href="ui/mobile.css?rev=9e0630b7f176">
-    <link rel="stylesheet" href="ui/workspace.css?rev=d7d272060112">
+    <link rel="stylesheet" href="ui/workspace.css?rev=3de2fbf18c31">
     <link rel="stylesheet" href="signin.css?rev=5cc60780560b">
     <script src="ui/theme.js?rev=0738f54d4be3"></script>
 </head><body>
@@ -679,6 +679,17 @@
                         <p id="scope"></p>
                         <p>คำแนะนำตามกฎจากพฤติกรรมการซื้อ ปรับตัวกรองที่หน้าภาพรวม</p>
                         <div id="plans"></div>
+                        <dialog id="promo-art" aria-labelledby="art-title">
+                          <form method="dialog"><button class="secondary-button">ปิด</button></form>
+                          <h2 id="art-title">เตรียมภาพโปรโมชั่น</h2>
+                          <label>ขนาดภาพ<select id="art-format"><option>สี่เหลี่ยม 1:1</option><option>โพสต์แนวตั้ง 4:5</option><option>สตอรี่ 9:16</option><option>แนวนอน 16:9</option></select></label>
+                          <label>คำสั่งสำหรับ Gemini<textarea id="art-prompt" rows="6" maxlength="3000"></textarea></label>
+                          <p>ตรวจเงื่อนไขและแก้ข้อความก่อนคัดลอก อย่าใส่ข้อมูลลูกค้า</p>
+                          <button type="button" class="primary-button" id="copy-art">1. คัดลอกคำสั่งพร้อมขนาดภาพ</button>
+                          <p id="art-status" role="status"></p>
+                          <a class="secondary-button" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer" id="open-art">2. เปิด Gemini ↗</a>
+                          <p>ลงชื่อเข้าใช้ Google ในหน้า Gemini เลือกสร้างภาพ วางคำสั่ง แล้วกดส่ง หากมีค่าใช้จ่ายให้หยุดก่อนยืนยัน</p>
+                        </dialog>
                     </div>
                     <div class="insight" id="sim">
                         <h2>จำลองงบส่วนลด</h2>
@@ -690,6 +701,7 @@
                         </div>
                         <strong id="estimate" aria-live="polite"></strong>
                         <p>สมมติให้ใช้สิทธิ์คนละครั้ง ตัวเลขนี้ยังไม่หักต้นทุนและไม่ใช่ยอดขายที่รับประกัน</p>
+                        <button id="sim-art" class="primary-button">เตรียมภาพโปรจากส่วนลดนี้</button>
                         <button id="view-group" class="secondary-button">ดูรายชื่อลูกค้ากลุ่มนี้</button>
                     </div>
                     <div class="insight">
@@ -818,6 +830,13 @@
                 </section>
                 <section class="app-page" id="page-reports">
                     <h1>รายงานยอดซื้อรายสาขา</h1><a class="text-button" href="reader.html">เปิดไฟล์รายงานแยกต่างหาก</a>
+                    <section class="insight hidden" id="line-panel">
+                      <h2>รายงานอัตโนมัติทาง LINE</h2>
+                      <p id="line-state" role="status"></p>
+                      <p id="line-description"></p>
+                      <button class="primary-button hidden" id="line-excel">ดาวน์โหลด Excel รายสาขา</button>
+                      <button class="secondary-button" id="line-check">ตรวจสถานะอีกครั้ง</button>
+                    </section>
                     <p>แสดงข้อมูลตามตัวกรองบนหน้าภาพรวมระบบ</p>
                     <button class="primary-button" id="export">CSV สรุปสาขาสำหรับเครื่องอ่าน</button>
                     <section class="insight">
@@ -920,12 +939,12 @@
 <script defer src="vault.js?rev=27eef9fc11c8"></script>
 <script defer src="ui/columns.js?rev=51f588789a9a"></script>
 <script defer src="ui/sheet.js?rev=ef062005ed10"></script>
-<script defer src="workspace.js?rev=3bc3251be459"></script>
+<script defer src="workspace.js?rev=3963d6f0d463"></script>
 <script defer src="ui/summary.js?rev=61b59a3eefe0"></script>
-<script defer src="ui/analytics.js?rev=e6222b61eefc"></script>
+<script defer src="ui/analytics.js?rev=927985f4462b"></script>
 <script defer src="ui/branches.js?rev=ce331bee9044"></script>
 <script defer src="ui/management.js?rev=558bf718ea3f"></script>
-<script defer src="ui/app.js?rev=6bc62fe0a7bb"></script>
+<script defer src="ui/app.js?rev=d222b96b644d"></script>
 <script defer src="ui/import.js?rev=6bcb13442bb5"></script>
 <script defer src="ui/settings.js?rev=ffc03175903c"></script>
 </body></html>

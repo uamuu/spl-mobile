@@ -387,5 +387,49 @@ const Workspace=(()=>{
     $('logout-extra').onclick=()=>$('logout-button').click()
     for(const link of document.querySelectorAll('[data-template]'))link.onclick=Sheet.template
   }
-  return {api,upload,init,shared:!!cloud}
+  async function lineReport(){
+    const status=$('line-state'),download=$('line-excel'),check=$('line-check')
+    const wanted=new URLSearchParams(location.search).get('report')
+    $('line-panel').classList.remove('hidden')
+    check.onclick=lineReport
+    check.disabled=true
+    download.classList.add('hidden')
+    $('line-description').textContent=''
+    status.textContent='กำลังตรวจรายงาน…'
+    try{
+      const {data:record,error}=await cloud.rpc('spl_line_report',{wanted})
+      if(error)throw error
+      if(!record){status.textContent=wanted?'ไม่พบรายงานหรือไฟล์ถูกปิดใช้งาน':'ยังไม่มีรายงานจากการอัปโหลดใหม่';return}
+      const states={queued:'รอประมวลผล',processing:'กำลังจัดทำรายงาน',accepted:'LINE รับคำขอแล้ว',failed:'ส่งไม่สำเร็จ ตรวจสอบการตั้งค่า LINE OA',unconfigured:'ยังไม่ได้ส่ง กรุณาตั้งค่า LINE OA และผู้รับ'}
+      status.textContent=new Date(record.created).toLocaleString('th-TH')+' · '+(states[record.state]||'ไม่ทราบสถานะ')
+      const report=record.report
+      if(!report)return
+      $('line-description').textContent=report.heading+'\n'+report.summary
+      download.classList.remove('hidden')
+      download.onclick=async()=>{
+        download.disabled=true
+        try{
+          const book=await Sheet.excel()
+          const sheet=book.addWorksheet('รายสาขา')
+          sheet.addRow(['รหัสในรายงาน','สาขา','จำนวนลูกค้า','รายการ','ยอดขาย (บาท)','ควรตรวจสอบ'])
+          for(const s of report.stores)sheet.addRow([s.ref,s.name,s.customers,s.items,s.cents/100,s.alerts.join(' • ')])
+          sheet.columns.forEach((col,i)=>col.width=[18,32,18,14,22,65][i])
+          sheet.getColumn(5).numFmt='#,##0.00'
+          sheet.getRow(1).font={bold:true}
+          sheet.views=[{state:'frozen',ySplit:1}]
+          const summary=book.addWorksheet('สรุป')
+          summary.getColumn(1).width=95
+          for(const text of [report.heading,report.summary])for(const line of text.split('\n'))summary.addRow([line])
+          const a=document.createElement('a')
+          a.download='SPL-report-'+record.created.slice(0,10)+'.xlsx'
+          a.href=URL.createObjectURL(new Blob([await book.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
+          a.click()
+          setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+        }catch{status.textContent='สร้าง Excel ไม่สำเร็จ กรุณาลองอีกครั้ง'}
+        finally{download.disabled=false}
+      }
+    }catch{status.textContent='เปิดรายงานไม่ได้ ตรวจสอบสิทธิ์ผู้ดูแลและการเชื่อมต่อ'}
+    finally{check.disabled=false}
+  }
+  return {api,upload,init,lineReport,shared:!!cloud}
 })()

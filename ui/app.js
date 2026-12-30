@@ -68,6 +68,7 @@ for(const button of document.querySelectorAll('[data-page]')) button.onclick=()=
   if(name==='settings'&&data.role==='admin'&&Workspace.shared) loadViewers()
   history.replaceState(null,'',location.pathname+location.search+(name==='dashboard'?'':'#'+name))
   if(name==='import') loadHistory()
+  if(name==='reports'&&typeof Workspace!=='undefined'&&Workspace.shared&&data.role==='admin')Workspace.lineReport()
   for(const tab of document.querySelectorAll('.mobile-nav-item')){
     tab.classList.toggle('active',tab.dataset.page===name)
     if(tab.dataset.page===name) tab.setAttribute('aria-current','page')
