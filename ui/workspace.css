@@ -296,6 +296,9 @@
 #studio-chat header{display:flex;align-items:center;justify-content:space-between}
 #chat-close{width:44px;height:44px;border:0;border-radius:50%;background:var(--surface-secondary);color:inherit;font-size:24px;cursor:pointer}
 #chat-text{display:block;width:100%;margin:12px 0}
+#chat-scope .scope-pair{margin:6px 0;gap:6px}
+#chat-scope select{width:100%;min-width:0}
+#studio-chat #chat-log{max-height:30dvh}
 #chat-form label{display:block;margin-bottom:12px;font-size:.9rem}
 #chat-log p,#plan-list article{padding:16px;border-radius:14px;background:#3386ce12;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
 #chat-log p:nth-child(odd){margin-left:10%;background:#0090781a}

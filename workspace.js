@@ -390,7 +390,7 @@ const Workspace=(()=>{
           if(kind!=='status')button.textContent='ลองวิเคราะห์อีกครั้ง'
           const code=e.context?.status
           const state=code===503?(await e.context.json().catch(()=>({}))).state:null
-          status.textContent=states[state]||({401:'โปรดเข้าสู่ระบบใหม่',403:'ไม่มีสิทธิ์ใช้งาน',404:'ยังไม่ติดตั้งฟังก์ชัน Gemini',422:kind==='trend'?'ต้องมีลูกค้าอย่างน้อย 5 รายในแต่ละขอบเขตที่เลือกและข้อมูลครบ 56 วันต่อเนื่อง':'ต้องมีลูกค้าอย่างน้อย 5 รายในแต่ละขอบเขตที่เลือก',424:'ตรวจสอบสิทธิ์คีย์ Gemini',429:'ถึงขีดจำกัดการใช้งาน'})[code]||'Gemini ยังไม่พร้อม ใช้ส่วนคำนวณในเครื่องได้'
+          status.textContent=states[state]||({401:'โปรดเข้าสู่ระบบใหม่',403:'ไม่มีสิทธิ์ใช้งาน',404:'ยังไม่ติดตั้งฟังก์ชัน Gemini',422:kind==='trend'?'ต้องมีลูกค้าอย่างน้อย 5 รายในแต่ละขอบเขตที่เลือกและข้อมูลครบ 56 วันต่อเนื่อง':'ต้องมีลูกค้าอย่างน้อย 5 รายในแต่ละขอบเขตที่เลือก',424:'ตรวจสอบสิทธิ์คีย์ Gemini',529:'Gemini จำกัดการเรียกใช้งาน กรุณาลองใหม่ภายหลัง',429:'ถึงขีดจำกัดการใช้งาน'})[code]||'Gemini ยังไม่พร้อม ใช้ส่วนคำนวณในเครื่องได้'
         }finally{
           if(status.dataset.state==='busy')status.dataset.state='idle'
           answer.removeAttribute('aria-busy')
@@ -523,8 +523,12 @@ const Workspace=(()=>{
   }
   async function chat(turns,branchIds){
     const {data,error}=await cloud.functions.invoke('spl-insight',{body:{topic:'chat',consent:true,turns,branchIds}})
-    if(error||!data?.text)throw Error(({400:'ตรวจข้อความและลบข้อมูลส่วนตัวหรือลิงก์',422:'ต้องมีลูกค้าอย่างน้อย 5 รายต่อสาขาที่เลือก',429:'โควตาวันนี้เต็มแล้ว'})[error?.context?.status]||'ติดต่อ Gemini ไม่สำเร็จ กรุณาลองใหม่')
+    if(error||!data?.text)throw Error(({400:'ตรวจข้อความและลบข้อมูลส่วนตัวหรือลิงก์',422:'ต้องมีลูกค้าอย่างน้อย 5 รายต่อสาขาที่เลือก',529:'Gemini จำกัดการเรียกใช้งาน กรุณาลองใหม่ภายหลัง',429:'โควตาวันนี้เต็มแล้ว'})[error?.context?.status]||'ติดต่อ Gemini ไม่สำเร็จ กรุณาลองใหม่')
     return data.text
   }
-  return {campaign,chat,api,upload,init,lineReport,openLine,shared:!!cloud}
+  async function remaining(){
+    const {data,error}=await cloud.rpc('spl_ai_remaining',{})
+    return error?null:data
+  }
+  return {remaining,campaign,chat,api,upload,init,lineReport,openLine,shared:!!cloud}
 })()

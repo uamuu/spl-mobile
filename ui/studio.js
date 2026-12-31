@@ -15,19 +15,29 @@ const Studio=(()=>{
     $('chat-text').value=''
     $('chat-send').disabled=false
   }
+  let quotaRequest=0
+  async function refreshQuota(){
+    const request=++quotaRequest
+    const remaining=await Workspace.remaining().catch(()=>null)
+    if(request===quotaRequest)$('chat-quota').textContent=Number.isInteger(remaining)
+      ?'โควตารวมวันนี้เหลือ '+remaining+' / 200 ครั้ง':'ตรวจโควตาไม่ได้ในขณะนี้'
+  }
   if(Workspace.shared){
     $('app-screen').append($('chat-launch'),$('studio-chat'))
     $('chat-launch').hidden=false
+    const branches=$('ai-a').closest('.scope-pair')
+    $('studio-chat').onclose=()=>$('ai-scope-note').before(branches)
     $('chat-launch').onclick=()=>{
-      $('chat-scope').textContent=['ai-a','ai-b'].map($).filter(f=>f.value)
-        .map(f=>f.selectedOptions[0].textContent).join(' / ')||'ทุกสาขา'
+      $('chat-scope').append(branches)
       $('studio-chat').showModal()
+      refreshQuota()
       $('chat-text').focus()
     }
     $('chat-close').onclick=()=>$('studio-chat').close()
   }
   $('chat-clear').onclick=reset
-  for(const field of ['ai-a','ai-b'])$(field).addEventListener('change',reset)
+  // Read the final selection after the dashboard clears invalid comparisons.
+  $('ai-a').closest('.scope-pair').addEventListener('change',reset)
   $('chat-form').onsubmit=async e=>{
     e.preventDefault()
     const q=$('chat-text').value.trim(),button=$('chat-send'),state=$('chat-state')
@@ -39,14 +49,14 @@ const Studio=(()=>{
     try{
       const answer=await Workspace.chat([...turns,q],ids())
       if(token!==session)return
-      turns=[...turns,q,answer.slice(0,1200)].slice(-6)
+      turns=[...turns,q,answer.slice(0,1200)].slice(-20)
       const log=$('chat-log')
       log.append(node('p','คุณ · '+q),node('p','Gemini · '+answer))
       log.scrollTop=log.scrollHeight
       if($('chat-text').value.trim()===q)$('chat-text').value=''
       state.textContent='ตรวจสอบตัวเลขก่อนใช้งาน · เปลี่ยนสาขาแล้วแชตจะเริ่มใหม่'
     }catch(err){if(token===session)state.textContent=err.message}
-    finally{if(token===session)button.disabled=false}
+    finally{if(token===session)button.disabled=false;refreshQuota()}
   }
   const statuses={planned:'วางแผน',active:'กำลังดำเนินการ',done:'เสร็จแล้ว',cancelled:'ยกเลิก'}
   function drawRecord(row){
