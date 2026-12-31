@@ -15,6 +15,17 @@ const Studio=(()=>{
     $('chat-text').value=''
     $('chat-send').disabled=false
   }
+  if(Workspace.shared){
+    $('app-screen').append($('chat-launch'),$('studio-chat'))
+    $('chat-launch').hidden=false
+    $('chat-launch').onclick=()=>{
+      $('chat-scope').textContent=['ai-a','ai-b'].map($).filter(f=>f.value)
+        .map(f=>f.selectedOptions[0].textContent).join(' / ')||'ทุกสาขา'
+      $('studio-chat').showModal()
+      $('chat-text').focus()
+    }
+    $('chat-close').onclick=()=>$('studio-chat').close()
+  }
   $('chat-clear').onclick=reset
   for(const field of ['ai-a','ai-b'])$(field).addEventListener('change',reset)
   $('chat-form').onsubmit=async e=>{
