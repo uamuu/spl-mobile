@@ -77,6 +77,12 @@ async function previewSalesFile(file,replacements=new Map()){
     table('preview',result.headers,result.sample)
     put('import-status','พบ '+fmt(result.count)+' รายการ รวม '+fmt(result.total)+' บาท · ตัวอย่าง '+result.sample.length+' รายการแรก')
     if(result.added?.length)el('import-status').append(' · เมื่อยืนยันจะเพิ่มสาขา '+result.added.join(', '))
+    if(result.overlap){
+      const warning=document.createElement('strong')
+      warning.className='overlap-warning'
+      warning.textContent='ตรวจสอบก่อนบันทึก · '+fmt(result.overlap)+' แถวตรงกับข้อมูลที่ใช้อยู่ ทั้งไอดี เวลา สินค้า ราคา และสาขา หากเป็นไฟล์คนละชุด ยอดอาจถูกนับซ้ำ'
+      el('import-status').append(warning)
+    }
     if(result.duplicates)el('import-status').append(' · มีแถวซ้ำ '+result.duplicates+' แถว ยอดรวมรวมทุกแถวแล้ว')
     if(result.invalid)el('import-status').append(' · หากข้อมูลตรงทั้งชุด จะเปิดใช้ไฟล์เดิมแทนการเพิ่มซ้ำ')
     saveImport.classList.remove('hidden')

@@ -70,14 +70,19 @@ const Vault=(()=>{
     if(session.rev!==entry.rev)throw Error('412')
     return new Blob(['SPL1',entry.salt,entry.iv,entry.value],{type:'application/octet-stream'})
   }
-  async function restore(session,file,password){
-    if(!session||file.size>128*1024*1024||file.size<48)throw Error('400')
+  async function inspect(file,password){
+    if(file.size>128*1024*1024||file.size<48)throw Error('400')
     const bytes=await file.arrayBuffer()
     if(new TextDecoder().decode(bytes.slice(0,4))!=='SPL1')throw Error('400')
     const key=await keyFor(password,bytes.slice(4,20))
     const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(20,32)},key,bytes.slice(32))
     const state=JSON.parse(new TextDecoder().decode(plain))
     if(!Array.isArray(state.files)||!Array.isArray(state.branches)||state.role!=='admin'||!state.aliases)throw Error('400')
+    return state
+  }
+  async function restore(session,file,password){
+    if(!session)throw Error('400')
+    const state=await inspect(file,password)
     state.username=session.state.username
     state.events=[{stamp:new Date().toISOString(),username:state.username,action:'restore',detail:file.name},...(state.events||[])].slice(0,100)
     await save(session,state)
@@ -91,5 +96,5 @@ const Vault=(()=>{
     if(file.size>128*1024*1024)throw Error('413')
     return file
   }
-  return {seal,backup,restore,open,save,change,exists:async()=>!!await read()}
+  return {inspect,seal,backup,restore,open,save,change,exists:async()=>!!await read()}
 })()

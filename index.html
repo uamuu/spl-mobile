@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="ui/animation.css?rev=f34aa63a6731">
     <link rel="stylesheet" href="ui/insights.css?rev=d3d0e7fc2d81">
     <link rel="stylesheet" href="ui/mobile.css?rev=9e0630b7f176">
-    <link rel="stylesheet" href="ui/workspace.css?rev=3de2fbf18c31">
+    <link rel="stylesheet" href="ui/workspace.css?rev=7ed635f626c2">
     <link rel="stylesheet" href="signin.css?rev=5cc60780560b">
     <script src="ui/theme.js?rev=0738f54d4be3"></script>
 </head><body>
@@ -372,6 +372,7 @@
                         </div>
                     </section>
 
+                    <section class="insight" hidden id="quick-review" aria-label="ลูกค้าที่ควรติดตาม"></section>
                     <div class="kpi-grid">
 
                         <article class="kpi-card">
@@ -701,6 +702,10 @@
                         </div>
                         <strong id="estimate" aria-live="polite"></strong>
                         <p>สมมติให้ใช้สิทธิ์คนละครั้ง ตัวเลขนี้ยังไม่หักต้นทุนและไม่ใช่ยอดขายที่รับประกัน</p>
+                        <label>งบส่วนลดสูงสุด (บาท) <input id="campaign-budget" type="number" min="0" step="0.01" placeholder="ไม่จำกัด"></label>
+                        <p id="budget-note" role="status"></p>
+                        <button id="save-plan" class="secondary-button" type="button">เก็บแผนเทียบในหน้านี้ (หายเมื่อโหลดใหม่)</button>
+                        <div id="saved-plans"></div>
                         <button id="sim-art" class="primary-button">เตรียมภาพโปรจากส่วนลดนี้</button>
                         <button id="view-group" class="secondary-button">ดูรายชื่อลูกค้ากลุ่มนี้</button>
                     </div>
@@ -799,6 +804,9 @@
                       </div>
                       <p id="ai-scope-note"></p><div id="ai-branch-totals" aria-live="polite"></div>
                       <div class="branch-tools">
+                        <label>ค้นหาหัวข้อด้วยคำถาม
+                        <input type="search" id="topic-question" placeholder="เช่น ควรจัดโปรอะไร หรือยอดขายเปลี่ยนแค่ไหน"></label>
+                        <p id="topic-match" role="status">ระบบเลือกหัวข้อในเครื่อง ตรวจหัวข้อและสาขาก่อนกดขอคำอธิบาย</p>
                         <select id="gemini-topic" aria-label="หัวข้อ">
                           <option value="summary">สรุปรายงาน</option><option value="rfm">กลุ่มลูกค้า RFM</option><option value="trend">เปรียบเทียบยอดขาย 28 วัน</option><option value="customers">พฤติกรรมลูกค้า</option>
                           <option value="promotion">แนะนำโปรโมชั่น</option><option value="branches">ภาพรวมสาขา</option>
@@ -832,6 +840,9 @@
                     <h1>รายงานยอดซื้อรายสาขา</h1><a class="text-button" href="reader.html">เปิดไฟล์รายงานแยกต่างหาก</a>
                     <section class="insight hidden" id="line-panel">
                       <h2>ตรวจรายงานก่อนส่ง LINE</h2>
+                      <label>ประวัติรายงานจากไฟล์ที่เปิดใช้ (ล่าสุด 50 ไฟล์)
+                        <select id="line-history"><option value="">ล่าสุด</option></select>
+                      </label>
                       <p id="line-state" role="status"></p>
                       <p id="line-description" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
                       <button class="primary-button hidden" id="line-send">ยืนยันส่ง LINE</button>
@@ -854,7 +865,7 @@
                         </div>
                         <p id="report-limit"></p>
                     </section>
-                    <div id="report-content"></div>
+                    <button class="secondary-button" id="print-report">พิมพ์ / บันทึก PDF</button><div id="report-content"></div>
                 </section>
                 <section class="app-page" id="page-settings">
                     <h1>ตั้งค่าระบบ</h1><p id="connect-note">บัญชีนี้เก็บข้อมูลเฉพาะเครื่อง ควรเก็บไฟล์ต้นฉบับไว้เสมอ</p><button id="logout-extra" class="secondary-button">ออกจากระบบ</button>
@@ -938,15 +949,15 @@
 <script defer src="vendor/chart.js.min.js"></script>
 <script defer src="vendor/supabase-js.min.js"></script>
 <script defer src="cloud-config.js"></script>
-<script defer src="vault.js?rev=27eef9fc11c8"></script>
+<script defer src="vault.js?rev=faabcb5e0630"></script>
 <script defer src="ui/columns.js?rev=51f588789a9a"></script>
 <script defer src="ui/sheet.js?rev=ef062005ed10"></script>
-<script defer src="workspace.js?rev=703ccc54cb6c"></script>
+<script defer src="workspace.js?rev=08fd35f8805e"></script>
 <script defer src="ui/summary.js?rev=61b59a3eefe0"></script>
-<script defer src="ui/analytics.js?rev=927985f4462b"></script>
+<script defer src="ui/analytics.js?rev=d0a0bfec0d4a"></script>
 <script defer src="ui/branches.js?rev=ce331bee9044"></script>
 <script defer src="ui/management.js?rev=558bf718ea3f"></script>
-<script defer src="ui/app.js?rev=d222b96b644d"></script>
-<script defer src="ui/import.js?rev=f573640df618"></script>
+<script defer src="ui/app.js?rev=47bc369a86ac"></script>
+<script defer src="ui/import.js?rev=8ec9da54c9cb"></script>
 <script defer src="ui/settings.js?rev=ffc03175903c"></script>
 </body></html>

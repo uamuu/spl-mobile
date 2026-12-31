@@ -71,6 +71,13 @@ const Workspace=(()=>{
       trend:[...months].sort().map(([label,n])=>({label,value:n/100})),
       tiers:Array.from(tiers,([label,value])=>({label,value}))}
   }
+  let activeRows=new Set()
+  const rowKey=r=>JSON.stringify([r[0],r[2],r[3],r[4],r[5].trim().toLowerCase()])
+  function indexFiles(files){
+    const keys=new Set()
+    for(const file of files)if(file.enabled)for(const row of file.entries)keys.add(rowKey(row))
+    activeRows=keys
+  }
   async function rpc(op,payload={}){
     const result=await cloud.rpc('spl_api',{op,payload})
     if(result.error){
@@ -113,6 +120,7 @@ const Workspace=(()=>{
         const entries=await rpc('rows',{batch})
         if(entries)state.files.push({entries,enabled:true})
       }
+      indexFiles(state.files)
       return dashboard(state,new URLSearchParams(path.split('?')[1]))
     }
     if(path==='branches/rename'&&!body.imported)error(400)
@@ -238,6 +246,8 @@ const Workspace=(()=>{
     }
     preview=null
     const rows=await Sheet.read(file,replacements)
+    if(!cloud)indexFiles(local.state.files)
+    const overlap=rows.filter(r=>activeRows.has(rowKey(r))).length
     const duplicates=rows.length-new Set(rows.map(r=>JSON.stringify(r))).size
     const stores=[...new Set(rows.map(r=>r[5]))]
     const closed=new Set(data.branches.concat(data.trashBranches).filter(b=>b.status!=='active').map(b=>b.id))
@@ -246,7 +256,7 @@ const Workspace=(()=>{
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)))
     const batch=Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,'0')).join('')
     preview={rows,batch,name:file.name,confirmUpload:true,restoreIds:invalid.map(n=>data.aliases[n.toLowerCase()])}
-    return {duplicates,invalid,added,headers:Sheet.headers,batch,count:rows.length,total:rows.reduce((s,r)=>s+r[4],0)/100,
+    return {overlap,duplicates,invalid,added,headers:Sheet.headers,batch,count:rows.length,total:rows.reduce((s,r)=>s+r[4],0)/100,
       sample:rows.slice(0,10).map(([id,t,time,item,cents,b])=>[id,t,time.replace('T',' '),item,cents/100,b])}
   }
   async function init(){
@@ -313,11 +323,20 @@ const Workspace=(()=>{
           const result=await cloud.rpc('spl_export')
           if(result.error)throw result.error
           const link=document.createElement('a')
-          link.href=URL.createObjectURL(await Vault.seal(result.data,password))
+          const blob=await Vault.seal(result.data,password)
+          const restored=await Vault.inspect(blob,password)
+          if(JSON.stringify(restored.files)!==JSON.stringify(result.data.files))throw Error()
+          let count=0,cents=0
+          for(const f of restored.files){
+            const sum=f.entries.reduce((n,r)=>n+r[4],0)
+            if(f.entries.length!==f.n||sum!==Math.round(f.amount*100))throw Error()
+            if(f.enabled){count+=f.n;cents+=sum}
+          }
+          link.href=URL.createObjectURL(blob)
           link.download='SPL-shared-'+new Date().toISOString().slice(0,10)+'.spl'
           link.click()
           setTimeout(()=>URL.revokeObjectURL(link.href),5000)
-          notice.textContent='สร้างไฟล์แล้ว กรุณาเก็บรหัสแยกจากไฟล์'
+          notice.textContent='สร้างไฟล์แล้ว ตรวจอ่านผ่าน · ข้อมูลที่เปิดใช้ '+count+' รายการ · ฿'+(cents/100).toLocaleString('th-TH')+' · เก็บรหัสแยกจากไฟล์'
         }catch(error){notice.textContent=error.message==='413'?'ไฟล์เกิน 128 MB':'สำรองไม่สำเร็จ โปรดตรวจสอบสิทธิ์และการเชื่อมต่อ'}
         finally{submit.disabled=false;form.reset()}
       }
@@ -381,6 +400,12 @@ const Workspace=(()=>{
         }
       }
       check.onclick=()=>request('status')
+      $('topic-question').oninput=e=>{
+        const q=e.target.value.trim()
+        const match=[[/โปร|ส่วนลด|งบ|แคมเปญ/,'promotion'],[/ยอดตก|แนวโน้ม|เดือน|เปลี่ยน|ลดลง|เพิ่มขึ้น/,'trend'],[/สาขา|เทียบ/,'branches'],[/กลุ่ม|rfm/i,'rfm'],[/ลูกค้า|ซื้อซ้ำ|หาย/,'customers'],[/ภาพรวม|ยอดขาย|สรุป/,'summary']].find(([re])=>re.test(q))
+        if(match)topic.value=match[1]
+        $('topic-match').textContent=match?'เลือกหัวข้อ '+topic.selectedOptions[0].textContent+' · ตรวจสาขาด้านบนก่อนขอคำอธิบาย':'เลือกหัวข้อเองได้ ข้อความที่พิมพ์จะไม่ส่งให้ Gemini'
+      }
       button.onclick=()=>request(topic.value)
       $('connect-note').textContent='เชื่อมต่อฐานข้อมูลกลางแล้ว'
     }
@@ -411,6 +436,26 @@ const Workspace=(()=>{
     $('line-latest').onclick=e=>openLine(e.currentTarget)
     const status=$('line-state'),download=$('line-excel'),check=$('line-check')
     const wanted=new URLSearchParams(location.search).get('report')
+    const picker=$('line-history')
+    picker.onchange=()=>{
+      const url=new URL(location.href)
+      if(picker.value)url.searchParams.set('report',picker.value)
+      else url.searchParams.delete('report')
+      history.replaceState(null,'',url)
+      lineReport()
+    }
+    if(!attempt){
+      picker.replaceChildren(new Option('ล่าสุด',''))
+      cloud.rpc('spl_line_history').then(({data:jobs})=>{
+        if(current!==generation||!Array.isArray(jobs))return
+        for(const job of jobs){
+          const state=({accepted:'LINE รับแล้ว',ready:'รอยืนยัน',failed:'จัดทำไม่สำเร็จ',uncertain:'ไม่ทราบผล',sending:'กำลังส่ง',unconfigured:'รอตั้งค่า'})[job.state]||'กำลังจัดทำ'
+          const date=new Date(job.last_try||job.created).toLocaleString('th-TH')
+          picker.add(new Option(job.filename+' · '+state+' · '+date,job.id))
+        }
+        picker.value=wanted||''
+      }).catch(()=>{})
+    }
     $('line-panel').classList.remove('hidden')
     check.onclick=()=>lineReport()
     check.disabled=true

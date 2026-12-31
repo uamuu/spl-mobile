@@ -47,13 +47,39 @@ function forecast(){
     card.classList.toggle('chosen',active)
     card.querySelector('button').setAttribute('aria-pressed',String(active))
   })
+  const budget=el('campaign-budget')
+  const savePlan=el('save-plan')
+  savePlan.disabled=true
+  put('budget-note','')
   const inputs=['rate','basket','discount'].map(el)
   el('sim-art').disabled=inputs.some(i=>!i.value||!i.validity.valid)||!audience.value||Number(el('discount').value)<=0
   if(inputs.some(i=>!i.value||!i.validity.valid)) return put('estimate','ตรวจสอบยอดซื้อและเปอร์เซ็นต์ 0 ถึง 100')
   const [rate,basket,discount]=inputs.map(i=>Number(i.value))
   const count=Math.round(Number(el('audience').value)*rate/100)
   const gross=count*basket
-  const cost=gross*discount/100
+  const per=Math.round(basket*discount)
+  const cost=count*per/100
+  if(!budget.validity.valid)return put('estimate','ตรวจสอบงบส่วนลดอีกครั้ง')
+  if(budget.value!==''&&per>0){
+    const cap=Math.floor(Math.round(Number(budget.value)*100)/per)
+    put('budget-note',(cap<count?'งบอาจไม่พอ · ':'')+'ให้ส่วนลดได้สูงสุด '+fmt(cap)+' สิทธิ์ ที่ยอดซื้อต่อคนตามสมมติฐาน')
+    el('budget-note').classList.toggle('overlap-warning',cap<count)
+  }else el('budget-note').classList.remove('overlap-warning')
+  savePlan.disabled=!audience.value
+  savePlan.onclick=()=>{
+    const card=document.createElement('article')
+    card.className='insight'
+    const title=document.createElement('strong')
+    title.textContent=audience.selectedOptions[0].textContent+' · ลด '+discount+'% · '+new Date().toLocaleDateString('th-TH')
+    const body=document.createElement('p')
+    body.textContent=branch.selectedOptions[0].textContent+' · '+period.selectedOptions[0].textContent+' · '+tierFilter.selectedOptions[0].textContent+' · คาดใช้สิทธิ์ '+rate+'% · ฿'+fmt(basket)+'/คน · '+el('estimate').textContent+' · '+el('budget-note').textContent
+    const remove=document.createElement('button')
+    remove.className='secondary-button'
+    remove.textContent='ลบแผน'
+    remove.onclick=()=>card.remove()
+    card.append(title,body,remove)
+    el('saved-plans').prepend(card)
+  }
   put('estimate','ผู้ใช้สิทธิ์ประมาณ '+fmt(count)+' คน · งบส่วนลด ฿'+fmt(cost)+' · ยอดหลังลด ฿'+fmt(gross-cost))
 }
 function compareSales(){
@@ -125,6 +151,7 @@ function showInsights(){
   el('sim-art').onclick=()=>prepareArtwork('แคมเปญ'+groups[audience.selectedIndex].name+' ส่วนลด '+el('discount').value+'%')
 
   el('view-group').onclick=()=>{
+    visitFilter.value=''
     groupFilter.value=groups[audience.selectedIndex].name
     search.value=''
     search.oninput()

@@ -258,3 +258,18 @@
 @media(max-width:540px){#sim button{width:100%;justify-content:center}}
 
 #line-description{white-space:pre-line}#line-panel{border-inline-start:4px solid #008572}#line-panel button{margin:5px 0}
+
+#quick-review:not([hidden]){display:flex;flex-wrap:wrap;gap:10px;padding:18px;margin-bottom:18px}
+#quick-review p,#quick-review small{flex-basis:100%;margin:0;line-height:1.6}
+#quick-review p{font-weight:700}
+#quick-review button{flex:1 1 210px;white-space:normal;line-height:1.6;min-height:48px}
+#quick-review [data-visit="risk"],.overlap-warning{border-inline-start:5px solid #e68a20;background:rgba(228,149,34,.13)}
+#quick-review [data-visit="repeat"]{border-inline-start:5px solid #00947c}
+.overlap-warning{display:block;padding:12px;margin-block:10px}
+@media print{.sidebar,.mobile-nav,.topbar,#line-panel button,.sidebar-overlay{display:none!important} .main-content{margin:0!important} body{print-color-adjust:exact}}
+
+#line-history{display:block;max-width:100%;width:100%;margin:8px 0 16px}
+#line-description:not(:empty){padding:16px;background:rgba(48,101,201,.08);border-left:4px solid #3065c9;border-radius:10px;line-height:1.8}
+@media print{#print-report,#line-history{display:none!important}}
+
+#topic-question,#campaign-budget{width:100%;min-height:44px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:10px;padding:10px}#saved-plans article{margin:12px 0}#budget-note:empty{display:none}

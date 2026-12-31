@@ -155,6 +155,21 @@ customerOrder.setAttribute('aria-label','เรียงข้อมูลลู
 for(const [i,label] of ['ลำดับเดิม','ยอดซื้อสูงสุด','ซื้อครั้งล่าสุด','จำนวนวันที่ซื้อมากที่สุด'].entries())customerOrder.add(new Option(label,i))
 customerOrder.onchange=()=>search.oninput()
 prev.before(customerOrder)
+const visitFilter=document.createElement('select')
+visitFilter.id='visit-filter'
+visitFilter.setAttribute('aria-label','กรองตามการกลับมาซื้อ')
+for(const [label,value] of [['ทุกพฤติกรรม',''],['ซื้ออย่างน้อย 2 วัน','repeat'],['ไม่ซื้ออย่างน้อย 90 วัน','risk'],['ซื้อเพียงวันเดียว','once']])visitFilter.add(new Option(label,value))
+visitFilter.onchange=()=>search.oninput()
+groupFilter.after(visitFilter)
+function openCustomers(kind){
+  search.value=membership.value=groupFilter.value=''
+  visitFilter.value=kind
+  customerOrder.selectedIndex=kind==='risk'?0:1
+  search.oninput()
+  document.querySelector('.nav-item[data-page="customers"]').click()
+  visitFilter.focus()
+}
+el('print-report').onclick=()=>window.print()
 function customers(){
   membership.options[0].text=memberText('ทุกระดับสมาชิก','All levels')
   search.placeholder=memberText('ค้นหาไอดีหรือประเภทลูกค้า','Find customer ID or level')
@@ -162,7 +177,7 @@ function customers(){
   prev.textContent=memberText('← ก่อนหน้า','← Previous')
   next.textContent=memberText('ถัดไป →','Next →')
   const term=search.value.toLowerCase()
-  const items=data.customers.filter(c=>(!membership.value||membership.value===c.tier)&&(!groupFilter.value||c.group===groupFilter.value)&&(c.code+' '+c.tier).toLowerCase().includes(term))
+  const items=data.customers.filter(c=>(!visitFilter.value||(visitFilter.value==="repeat"?c.days>1:visitFilter.value==="risk"?c.lag>=90:c.days===1))&&(!membership.value||membership.value===c.tier)&&(!groupFilter.value||c.group===groupFilter.value)&&(c.code+' '+c.tier).toLowerCase().includes(term))
   const order=[null,'spend','lag','days'][customerOrder.selectedIndex]
   if(order)items.sort((a,b)=>order==='lag'?a.lag-b.lag:b[order]-a[order])
   prev.disabled=!page
@@ -191,7 +206,7 @@ function render(){
   el('reset-scope').hidden=!summary.active||(branch.value==='all'&&period.value==='all'&&!tierFilter.value)
   el('reset-scope').onclick=()=>{
     branch.value=period.value='all'
-    tierFilter.value=membership.value=groupFilter.value=search.value=''
+    visitFilter.value=tierFilter.value=membership.value=groupFilter.value=search.value=''
     refresh()
   }
   put('profile-name',data.username)
@@ -253,7 +268,7 @@ function render(){
     const peak=Math.max(...trend.map(t=>t.value))
     put('peak-note','เขียว = ยอดสูงสุด ฿'+fmt(peak))
     chart('revenue','bar',trend,trend.map(t=>t.value===peak?'#008572':'#3065c9'))
-    const palette={GOLD:'#e9a408',PLATINUM:'#7941ba',BRONZE:'#c3451c',SILVER:'#607589',DIAMOND:'#008478',VIP:'#cf286b',REGULAR:'#245bd5'}
+    const palette={GOLD:'#e9a408',PLATINUM:'#1762c4',BRONZE:'#c3451c',SILVER:'#607589',DIAMOND:'#8224a7',VIP:'#cf286b',REGULAR:'#245bd5'}
     const used=new Set()
     const colors=tiers.map(({label},i)=>{
       let color=palette[String(label).trim().toUpperCase()]||'hsl('+Math.round(i*137.508%360)+',72%,44%)'
@@ -287,6 +302,37 @@ function render(){
   else notice('วันที่ซื้อล่าสุดในชุดที่เลือก '+data.daily.at(-1).day)
   const dormant=data.customers.filter(c=>c.lag>=90).length
   if(dormant)notice('ไม่พบการซื้ออย่างน้อย 90 วันถึงวันขายล่าสุด '+fmt(dormant)+' ราย')
+  const panel=el('quick-review')
+  panel.hidden=!summary.active
+  panel.replaceChildren()
+  const last=data.daily.at(-1)?.day
+  if(last&&summary.active){
+    const once=data.customers.filter(c=>c.days===1).length
+    const month=last.slice(0,7)
+    const prevMonth=new Date(Date.UTC(+month.slice(0,4),+month.slice(5)-2,1)).toISOString().slice(0,7)
+    const now=trend.find(t=>t.label===month),priorMonth=trend.find(t=>t.label===prevMonth)
+    const line=document.createElement('p')
+    line.textContent='ยอดเดือน '+month+' ถึงวันที่ '+last.slice(8)+' · ฿'+fmt(now?.value||0)
+    if(now&&priorMonth){
+      const matched=data.daily.filter(d=>d.day.startsWith(prevMonth)&&d.day.slice(8)<=last.slice(8)).reduce((sum,d)=>sum+Math.round(d.amount*100),0)
+      if(matched>0){
+        const change=(Math.round(now.value*100)/matched-1)*100
+        line.textContent+=' · '+(change>0?'+':'')+change.toFixed(1)+'% เทียบช่วงต้นเดือนก่อนถึงวันเดียวกัน'
+      }
+    }
+    panel.append(line)
+    for(const [kind,label] of [['risk','ไม่ซื้ออย่างน้อย 90 วัน · '+fmt(dormant)+' ราย'],['once','ซื้อวันเดียว · '+fmt(once)+' ราย'],['repeat','ซื้อซ้ำ · '+fmt(summary.active-once)+' ราย'],['','ยอดเฉลี่ยต่อผู้ซื้อ ฿'+fmt(Math.round(summary.revenue*100/summary.active)/100)]]){
+      const button=document.createElement('button')
+      button.className='secondary-button'
+      button.dataset.visit=kind
+      button.textContent=label+' →'
+      button.onclick=()=>openCustomers(kind)
+      panel.append(button)
+    }
+    const note=document.createElement('small')
+    note.textContent='กดดูรายชื่อได้ · นับถึงวันขายล่าสุด '+last+' ตามตัวกรองที่เลือก กลุ่มไม่ซื้อ 90 วันอาจซ้อนกับกลุ่มอื่น'
+    panel.append(note)
+  }
   const closed=data.branches.filter(b=>b.status==='inactive').length
   if(closed)notice('ปิดใช้งาน '+closed+' สาขา')
   search.oninput()
@@ -304,6 +350,7 @@ async function refresh(){
   try{
     const result=await api('dashboard?'+new URLSearchParams({branch:branch.value,period:period.value,tier:tierFilter.value,demo:'off'}))
     if(current!==version) return
+    visitFilter.value=''
     data=result
     const activeTier=tierFilter.value
     tierFilter.length=1
