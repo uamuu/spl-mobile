@@ -516,5 +516,15 @@ const Workspace=(()=>{
     }catch{status.textContent='เปิดรายงานไม่ได้ ตรวจสอบสิทธิ์ผู้ดูแลและการเชื่อมต่อ'}
     finally{check.disabled=false}
   }
-  return {api,upload,init,lineReport,openLine,shared:!!cloud}
+  async function campaign(op,p={}){
+    const {data,error}=await cloud.rpc('spl_campaign',{op,p})
+    if(error)throw Error(error.message)
+    return data
+  }
+  async function chat(turns,branchIds){
+    const {data,error}=await cloud.functions.invoke('spl-insight',{body:{topic:'chat',consent:true,turns,branchIds}})
+    if(error||!data?.text)throw Error(({400:'ตรวจข้อความและลบข้อมูลส่วนตัวหรือลิงก์',422:'ต้องมีลูกค้าอย่างน้อย 5 รายต่อสาขาที่เลือก',429:'โควตาวันนี้เต็มแล้ว'})[error?.context?.status]||'ติดต่อ Gemini ไม่สำเร็จ กรุณาลองใหม่')
+    return data.text
+  }
+  return {campaign,chat,api,upload,init,lineReport,openLine,shared:!!cloud}
 })()

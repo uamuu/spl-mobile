@@ -38,6 +38,7 @@ function prepareArtwork(idea){
       put('art-status','เลือกข้อความให้แล้ว กดคัดลอกเอง และระบุขนาดภาพ '+el('art-format').value+' ใน Gemini')
     }
   }
+  if(typeof Studio!=='undefined')Studio.poster(idea)
   dialog.showModal()
 }
 function forecast(){

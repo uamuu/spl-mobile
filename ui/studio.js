@@ -1,0 +1,204 @@
+'use strict'
+const Studio=(()=>{
+  const $=id=>document.getElementById(id)
+  const node=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text})
+  const money=n=>'฿'+Number(n).toLocaleString('th-TH',{maximumFractionDigits:2})
+  let turns=[],session=0,scope='',admin=false,version=0,artVersion=0
+  const ids=()=>[$('ai-a'),$('ai-b')].filter(f=>f.value).map(f=>Number(f.value))
+  function reset(){
+    session++
+    scope=JSON.stringify(ids())
+    turns=[]
+    $('chat-log').replaceChildren()
+    $('chat-state').textContent=''
+    $('chat-allow').checked=false
+    $('chat-text').value=''
+    $('chat-send').disabled=false
+  }
+  $('chat-clear').onclick=reset
+  for(const field of ['ai-a','ai-b'])$(field).addEventListener('change',reset)
+  $('chat-form').onsubmit=async e=>{
+    e.preventDefault()
+    const q=$('chat-text').value.trim(),button=$('chat-send'),state=$('chat-state')
+    if(!q||button.disabled||!$('chat-allow').checked)return
+    if(scope!==JSON.stringify(ids()))return reset()
+    const token=session
+    button.disabled=true
+    state.textContent='กำลังวิเคราะห์…'
+    try{
+      const answer=await Workspace.chat([...turns,q],ids())
+      if(token!==session)return
+      turns=[...turns,q,answer.slice(0,1200)].slice(-6)
+      const log=$('chat-log')
+      log.append(node('p','คุณ · '+q),node('p','Gemini · '+answer))
+      log.scrollTop=log.scrollHeight
+      if($('chat-text').value.trim()===q)$('chat-text').value=''
+      state.textContent='ตรวจสอบตัวเลขก่อนใช้งาน · เปลี่ยนสาขาแล้วแชตจะเริ่มใหม่'
+    }catch(err){if(token===session)state.textContent=err.message}
+    finally{if(token===session)button.disabled=false}
+  }
+  const statuses={planned:'วางแผน',active:'กำลังดำเนินการ',done:'เสร็จแล้ว',cancelled:'ยกเลิก'}
+  function drawRecord(row){
+    const plan=row.plan,card=node('article','')
+    card.append(node('strong',plan.name+' · '+statuses[row.status]),node('p',plan.start+' – '+plan.finish),node('p',plan.summary))
+    card.append(node('p','ใช้จริง '+row.redeemed+' สิทธิ์ · ยอดหลังลด '+money(row.sales)+' · ค่าใช้จ่าย '+money(row.cost)+(plan.budget!=null?' · งบคงเหลือ '+money(plan.budget-row.cost):'')))
+    const art=node('button','สร้างโปสเตอร์')
+    art.className='secondary-button'
+    art.onclick=()=>{
+      prepareArtwork(plan.name+' ลด '+plan.discount+'% ถึง '+plan.finish)
+      $('poster-title').value=plan.name.slice(0,54)
+      $('poster-sub').value='ลด '+plan.discount+'%  •  '+plan.start+' – '+plan.finish
+      paint()
+    }
+    card.append(art)
+    if(!admin)return card
+    const details=node('details',''),form=node('form',''),fields=node('div','')
+    fields.className='fields'
+    details.append(node('summary','อัปเดตสถานะและผลจริง'),form)
+    const controls={}
+    for(const [key,title] of Object.entries({status:'สถานะ',redeemed:'จำนวนใช้สิทธิ์',sales:'ยอดขายหลังลด (บาท)',cost:'ค่าใช้จ่ายจริง (บาท)'})){
+      const label=node('label',title)
+      const field=controls[key]=document.createElement(key==='status'?'select':'input')
+      if(key==='status')for(const [val,label] of Object.entries(statuses))field.add(new Option(label,val))
+      else Object.assign(field,{type:'number',min:0,required:true,step:key==='redeemed'?1:0.01})
+      field.value=row[key]
+      label.append(field)
+      fields.append(label)
+    }
+    const save=node('button','บันทึกผล'),notice=node('p','')
+    save.className='primary-button'
+    form.append(fields,save,notice)
+    form.onsubmit=async e=>{
+      e.preventDefault()
+      if(save.disabled)return
+      save.disabled=true
+      try{
+        const p={id:row.id,revision:row.revision}
+        for(const [k,f] of Object.entries(controls))p[k]=k==='status'?f.value:Number(f.value)
+        await Workspace.campaign('update',p)
+        await load('บันทึกผลแล้ว')
+      }catch{notice.textContent='บันทึกไม่ได้ โปรดโหลดรายการล่าสุดก่อนแก้อีกครั้ง'}
+      finally{save.disabled=false}
+    }
+    card.append(details)
+    return card
+  }
+  async function load(note=''){
+    const token=++version
+    const status=$('plan-status')
+    status.textContent='กำลังโหลด…'
+    try{
+      const rows=await Workspace.campaign('list')
+      if(token!==version)return
+      $('plan-list').replaceChildren(...rows.map(drawRecord))
+      status.textContent=note||('ทั้งหมด '+rows.length+' แคมเปญ')
+    }catch{if(token===version)status.textContent='โหลดไม่ได้ กรุณาตรวจการเชื่อมต่อ'}
+  }
+  $('plan-refresh').onclick=()=>load()
+  $('plan-create').onclick=async e=>{
+    const button=e.currentTarget,notice=$('plan-note')
+    const name=$('plan-name').value.trim(),start=$('plan-start').value,finish=$('plan-end').value
+    if(!name||!start||!finish||finish<start||$('save-plan').disabled)return notice.textContent='ตรวจชื่อ ช่วงวันที่ และตัวเลขในแผน'
+    const selected=id=>$(id).selectedOptions[0].textContent
+    const budget=$('campaign-budget').value
+    const discount=Number($('discount').value)
+    const summary=['branch-filter','period-filter','tier-filter','audience'].map(selected).join(' · ')+'\nลด '+discount+'% · ใช้สิทธิ์ประมาณ '+$('rate').value+'% · ยอดต่อคน '+money($('basket').value)+'\n'+$('estimate').textContent
+    button.disabled=true
+    try{
+      await Workspace.campaign('create',{name,start,finish,budget:budget===''?null:Number(budget),discount,summary})
+      $('plan-name').value=''
+      notice.textContent='บันทึกแล้ว ดูผลด้านล่างในส่วนติดตามแคมเปญ'
+      await load()
+    }catch{notice.textContent='ยังยืนยันการบันทึกไม่ได้ โหลดรายการล่าสุดก่อนลองซ้ำ'}
+    finally{button.disabled=false}
+  }
+  function refresh(role){
+    if(!Workspace.shared)return
+    if(scope!==JSON.stringify(ids()))reset()
+    admin=role==='admin'
+    $('studio-save').hidden=!admin
+    $('studio-list').hidden=false
+    load()
+  }
+  const canvas=$('poster-image')
+  function paint(){
+    const [w,h]=[[1080,1080],[1080,1350],[1080,1920],[1920,1080]][$('art-format').selectedIndex]
+    canvas.width=w
+    canvas.height=h
+    const c=canvas.getContext('2d')
+    const [base,accent]=({navy:['#101e39','#ffc74d'],jade:['#063b39','#78efba'],plum:['#3a1747','#ff99bd']})[$('poster-theme').value]
+    c.fillStyle=base
+    c.fillRect(0,0,w,h)
+    c.save()
+    c.translate(w*.91,h*.16)
+    c.rotate(-.38)
+    for(let i=0;i<6;i++){
+      c.strokeStyle=accent
+      c.globalAlpha=.95-i*.15
+      c.lineWidth=26
+      c.beginPath()
+      c.arc(0,0,136+i*53,0,Math.PI*2)
+      c.stroke()
+    }
+    c.restore()
+    c.fillStyle=accent
+    c.font='bold 60px sans-serif'
+    c.fillText('SPL.',76,117)
+    c.fillRect(76,h*.39,110,12)
+    function lines(value,y,size,color,n){
+      c.fillStyle=color
+      const words=[...new Intl.Segmenter('th',{granularity:'word'}).segment(value)].map(t=>t.segment)
+      let rows
+      do{
+        c.font='bold '+size+'px Mitr, sans-serif'
+        rows=['']
+        for(const word of words){
+          if(rows.at(-1)&&c.measureText(rows.at(-1)+word).width>w-160)rows.push('')
+          rows[rows.length-1]+=word
+        }
+        if(rows.length<=n||size<=28)break
+        size-=3
+      }while(true)
+      rows.forEach((line,i)=>c.fillText(line.trim(),76,y+i*size*1.33,w-160))
+    }
+    lines($('poster-title').value,h*.52,92,'white',2)
+    lines($('poster-sub').value,h*.77,46,accent,3)
+    c.fillStyle=accent
+    c.fillRect(0,h-20,w,20)
+  }
+  for(const field of ['poster-title','poster-sub','poster-theme','art-format'])$(field).addEventListener('input',()=>{artVersion++;paint()})
+  $('poster-download').onclick=()=>{
+    paint()
+    const a=document.createElement('a')
+    a.download='SPL-promotion.png'
+    a.href=canvas.toDataURL()
+    a.click()
+  }
+  $('poster-ai').onclick=async e=>{
+    const token=++artVersion,button=e.currentTarget,status=$('poster-status')
+    button.disabled=true
+    status.textContent='กำลังคิดพาดหัว…'
+    try{
+      const answer=await Workspace.chat(['คิดพาดหัวสั้นสำหรับโปสเตอร์ฟิตเนสชวนกลับมาช้อป ห้ามใส่ตัวเลข เงื่อนไข หรือยอดขาย ตอบบรรทัดเดียวรูปแบบ navy|พาดหัวไม่เกิน 45 ตัวอักษร เลือกสี navy jade หรือ plum'],[])
+      if(token!==artVersion)return
+      const match=answer.match(/(navy|jade|plum)\s*\|\s*([^\n|]+)/i)
+      if(!match||/[0-9๐-๙%]/.test(match[2]))throw Error('รูปแบบไม่ตรง โปรดแก้พาดหัวเอง')
+      $('poster-title').value=match[2].trim().slice(0,45)
+      $('poster-theme').value=match[1].toLowerCase()
+      paint()
+      status.textContent='ตรวจข้อความและเงื่อนไขก่อนเผยแพร่'
+    }catch(err){status.textContent=err.message}
+    finally{button.disabled=false}
+  }
+  function poster(idea){
+    artVersion++
+    $('poster').hidden=false
+    $('poster-ai').hidden=!Workspace.shared
+    $('poster-title').value='พร้อมลุยรอบใหม่'
+    $('poster-sub').value=idea.slice(0,94)
+    $('poster-status').textContent=Workspace.shared?'ปุ่ม Gemini ใช้โควตาวิเคราะห์และส่งตัวเลขรวมทุกสาขา ไม่ส่งข้อความที่แก้บนภาพ':'ปรับข้อความแล้วดาวน์โหลดได้ทันที'
+    paint()
+    document.fonts.ready.then(paint)
+  }
+  return {refresh,poster}
+})()

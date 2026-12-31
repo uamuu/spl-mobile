@@ -240,7 +240,7 @@ function render(){
     second.disabled=!primary.value
     if(second.disabled||primary.value===second.value)second.value=''
     for(const opt of second.options)opt.disabled=!!opt.value&&opt.value===primary.value
-    put('ai-scope-note',(primary.value?'เฉพาะสาขาที่เลือก · ลูกค้าอย่างน้อย 5 รายต่อสาขา':'ทุกสาขารวมถังขยะ · ลูกค้าอย่างน้อย 5 ราย')+' · ทุกช่วงเวลาของไฟล์ที่เปิดใช้ · ส่งเฉพาะตัวเลขรวมให้ Gemini')
+    put('ai-scope-note',(primary.value?'เฉพาะสาขาที่เลือก · ลูกค้าอย่างน้อย 5 รายต่อสาขา':'ทุกสาขารวมถังขยะ · ลูกค้าอย่างน้อย 5 ราย')+' · ทุกช่วงเวลาของไฟล์ที่เปิดใช้ · ระบบดึงเฉพาะตัวเลขรวมจากไฟล์')
     const totals=el('ai-branch-totals')
     totals.replaceChildren()
     for(const [i,field] of [primary,second].entries()){
@@ -291,6 +291,7 @@ function render(){
   for(const tier of new Set(data.customers.map(c=>c.tier)))membership.add(new Option(tier,tier))
   membership.value=Array.from(membership.options).some(o=>o.value===prior)?prior:''
   showInsights()
+  if(typeof Studio!=='undefined')Studio.refresh(data.role)
   const notices=el('notices')
   notices.replaceChildren()
   function notice(text){

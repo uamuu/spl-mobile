@@ -273,3 +273,13 @@
 @media print{#print-report,#line-history{display:none!important}}
 
 #topic-question,#campaign-budget{width:100%;min-height:44px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:10px;padding:10px}#saved-plans article{margin:12px 0}#budget-note:empty{display:none}
+
+#studio-chat,#studio-save,#studio-list,#poster{padding:16px 0;border-block:1px solid #8799b64d;margin:16px 0}
+#studio-chat textarea,#studio-save input,#poster input,#poster select,#plan-list input,#plan-list select{width:100%;min-width:0;background:transparent;color:inherit;font:inherit;border:1px solid #8494ab;padding:10px;border-radius:10px}
+#chat-log{max-height:50vh;overflow:auto}
+#chat-log p,#plan-list article{padding:16px;border-radius:14px;background:#3386ce12;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}
+#chat-log p:nth-child(odd){margin-left:10%;background:#0090781a}
+#studio-chat button,#plan-list button,#poster button,#studio-save button{margin:10px 6px 4px 0}
+#poster-image{display:block;width:auto;max-width:100%;max-height:46vh;margin:16px auto;border-radius:12px}
+#promo-art{max-height:90dvh;overflow-y:auto}
+#plan-list label,#poster label{display:block;margin-block:8px}

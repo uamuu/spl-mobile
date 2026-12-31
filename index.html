@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="ui/animation.css?rev=f34aa63a6731">
     <link rel="stylesheet" href="ui/insights.css?rev=d3d0e7fc2d81">
     <link rel="stylesheet" href="ui/mobile.css?rev=9e0630b7f176">
-    <link rel="stylesheet" href="ui/workspace.css?rev=7ed635f626c2">
+    <link rel="stylesheet" href="ui/workspace.css?rev=60a35a58c193">
     <link rel="stylesheet" href="signin.css?rev=5cc60780560b">
     <script src="ui/theme.js?rev=0738f54d4be3"></script>
 </head><body>
@@ -682,8 +682,17 @@
                         <div id="plans"></div>
                         <dialog id="promo-art" aria-labelledby="art-title">
                           <form method="dialog"><button class="secondary-button">ปิด</button></form>
-                          <h2 id="art-title">เตรียมภาพโปรโมชั่น</h2>
+                          <h2 id="art-title">สร้างโปสเตอร์โปรโมชั่น</h2>
                           <label>ขนาดภาพ<select id="art-format"><option>สี่เหลี่ยม 1:1</option><option>โพสต์แนวตั้ง 4:5</option><option>สตอรี่ 9:16</option><option>แนวนอน 16:9</option></select></label>
+                          <section id="poster" hidden>
+                            <label>พาดหัว<input id="poster-title" maxlength="54"></label>
+                            <label>รายละเอียดและวันสิ้นสุด<input id="poster-sub" maxlength="94"></label>
+                            <label>โทนสี<select id="poster-theme"><option value="navy">กรมท่า / ทอง</option><option value="jade">เขียว / มิ้นต์</option><option value="plum">ม่วง / ชมพู</option></select></label>
+                            <canvas id="poster-image" aria-label="ตัวอย่างโปสเตอร์"></canvas>
+                            <button type="button" class="primary-button" id="poster-download">ดาวน์โหลด PNG</button>
+                            <button type="button" class="secondary-button" id="poster-ai">ให้ Gemini คิดพาดหัวและเลือกสี</button>
+                            <p id="poster-status" role="status"></p>
+                          </section>
                           <label>คำสั่งสำหรับ Gemini<textarea id="art-prompt" rows="6" maxlength="3000"></textarea></label>
                           <p>ตรวจเงื่อนไขและแก้ข้อความก่อนคัดลอก อย่าใส่ข้อมูลลูกค้า</p>
                           <button type="button" class="primary-button" id="copy-art">1. คัดลอกคำสั่งพร้อมขนาดภาพ</button>
@@ -706,10 +715,26 @@
                         <p id="budget-note" role="status"></p>
                         <button id="save-plan" class="secondary-button" type="button">เก็บแผนเทียบในหน้านี้ (หายเมื่อโหลดใหม่)</button>
                         <div id="saved-plans"></div>
+                        <section id="studio-save" hidden>
+                          <h3>บันทึกแคมเปญลงระบบกลาง</h3>
+                          <div class="fields">
+                            <label>ชื่อแคมเปญ<input id="plan-name" maxlength="80"></label>
+                            <label>เริ่ม<input type="date" id="plan-start"></label>
+                            <label>สิ้นสุด<input type="date" id="plan-end"></label>
+                          </div>
+                          <button class="primary-button" id="plan-create">บันทึกแคมเปญ</button>
+                          <p id="plan-note" role="status"></p>
+                        </section>
                         <button id="sim-art" class="primary-button">เตรียมภาพโปรจากส่วนลดนี้</button>
                         <button id="view-group" class="secondary-button">ดูรายชื่อลูกค้ากลุ่มนี้</button>
                     </div>
                     <div class="insight">
+                        <section id="studio-list" hidden>
+                          <h2>ติดตามแคมเปญ</h2>
+                          <p>บันทึกผลจากการใช้สิทธิ์จริงแยกจากยอดขายรวมของสาขา</p>
+                          <button id="plan-refresh" class="secondary-button">โหลดรายการล่าสุด</button>
+                          <p id="plan-status" role="status"></p><div id="plan-list"></div>
+                        </section>
                         <h2>เปรียบเทียบยอดขายก่อนและหลังวันเริ่ม</h2>
                         <div class="fields">
                             <label>วันเริ่มโปรโมชั่น<input id="campaign-date" type="date"></label>
@@ -802,7 +827,18 @@
                         <label>สาขา A<select id="ai-a"><option value="">ทุกสาขา</option></select></label>
                         <label>เปรียบเทียบกับสาขา B<select id="ai-b" disabled><option value="">ไม่เปรียบเทียบ</option></select></label>
                       </div>
-                      <p id="ai-scope-note"></p><div id="ai-branch-totals" aria-live="polite"></div>
+                      <p id="ai-scope-note"></p>
+                      <section id="studio-chat">
+                       <h3>คุยกับ Gemini</h3>
+                       <div id="chat-log" role="log"></div>
+                       <form id="chat-form">
+                         <textarea id="chat-text" rows="2" required maxlength="600" placeholder="ถามต่อได้ เช่น ถ้างบเหลือครึ่งหนึ่งควรปรับแผนอย่างไร" aria-label="คำถามถึง Gemini"></textarea>
+                         <label><input type="checkbox" required id="chat-allow"> ส่งคำถาม ประวัติสูงสุด 3 รอบ และตัวเลขรวมให้ Gemini ห้ามใส่ข้อมูลลูกค้าหรือรหัสลับ</label>
+                         <p id="chat-state" role="status"></p>
+                         <button id="chat-send" class="primary-button">ส่งคำถาม</button>
+                         <button id="chat-clear" type="button" class="secondary-button">ล้างแชต</button>
+                       </form>
+                      </section><div id="ai-branch-totals" aria-live="polite"></div>
                       <div class="branch-tools">
                         <label>ค้นหาหัวข้อด้วยคำถาม
                         <input type="search" id="topic-question" placeholder="เช่น ควรจัดโปรอะไร หรือยอดขายเปลี่ยนแค่ไหน"></label>
@@ -952,12 +988,13 @@
 <script defer src="vault.js?rev=faabcb5e0630"></script>
 <script defer src="ui/columns.js?rev=51f588789a9a"></script>
 <script defer src="ui/sheet.js?rev=ef062005ed10"></script>
-<script defer src="workspace.js?rev=08fd35f8805e"></script>
+<script defer src="workspace.js?rev=5c5fa049f18e"></script>
+<script defer src="ui/studio.js?rev=878ef286be51"></script>
 <script defer src="ui/summary.js?rev=61b59a3eefe0"></script>
-<script defer src="ui/analytics.js?rev=d0a0bfec0d4a"></script>
+<script defer src="ui/analytics.js?rev=0634adfd7a83"></script>
 <script defer src="ui/branches.js?rev=ce331bee9044"></script>
 <script defer src="ui/management.js?rev=558bf718ea3f"></script>
-<script defer src="ui/app.js?rev=47bc369a86ac"></script>
+<script defer src="ui/app.js?rev=123029ff2f16"></script>
 <script defer src="ui/import.js?rev=8ec9da54c9cb"></script>
 <script defer src="ui/settings.js?rev=ffc03175903c"></script>
 </body></html>
