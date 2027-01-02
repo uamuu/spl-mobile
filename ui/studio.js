@@ -7,7 +7,10 @@ const Studio=(()=>{
   const ids=()=>[$('ai-a'),$('ai-b')].filter(f=>f.value).map(f=>Number(f.value))
   function reset(){
     session++
-    scope=JSON.stringify(ids())
+    label()
+    $('chat-past').hidden=true
+    $('chat-past').replaceChildren()
+    scope=key()
     turns=[]
     $('chat-log').replaceChildren()
     $('chat-state').textContent=''
@@ -29,32 +32,123 @@ const Studio=(()=>{
     $('studio-chat').onclose=()=>$('ai-scope-note').before(branches)
     $('chat-launch').onclick=()=>{
       $('chat-scope').append(branches)
+      label()
       $('studio-chat').showModal()
       refreshQuota()
-      $('chat-text').focus()
+      $('chat-caption').focus()
     }
     $('chat-close').onclick=()=>$('studio-chat').close()
   }
-  $('chat-clear').onclick=reset
-  // Read the final selection after the dashboard clears invalid comparisons.
+  const dates=()=>[$('chat-from').value,$('chat-to').value]
+  const key=()=>JSON.stringify([SalesChat.owner,ids(),dates()])
+  const historyKey=()=>'spl-chat:'+SalesChat.owner
+  const caption=()=>['ai-a','ai-b'].map($).filter(f=>f.value).map(f=>f.selectedOptions[0].textContent).join(' / ')||'ทุกสาขา'
+  function label(){
+    const [from,to]=dates()
+    $('chat-caption').textContent=caption()+' · '+(from||to?(from||'เริ่มต้น')+' – '+(to||'ล่าสุด'):'ทุกช่วงเวลา')
+  }
+  function history(){
+    try{return JSON.parse(sessionStorage.getItem(historyKey())||'[]')}catch{return []}
+  }
+  function remember(q,text){
+    const entry=[new Date().toLocaleString('th-TH'),$('chat-caption').textContent,q,text].join('\n')
+    try{sessionStorage.setItem(historyKey(),JSON.stringify([entry,...history()].slice(0,20)))}catch{}
+    $('chat-past').hidden=true
+    $('chat-past').replaceChildren()
+  }
+  $('chat-history').onclick=()=>{
+    const past=$('chat-past')
+    past.hidden=!past.hidden
+    past.textContent=history().join('\n\n')||'ยังไม่มีประวัติในแท็บนี้'
+  }
+  $('chat-expand').onclick=e=>{
+    const full=$('studio-chat').classList.toggle('full')
+    e.currentTarget.setAttribute('aria-pressed',String(full))
+    e.currentTarget.textContent=full?'ย่อหน้าต่าง':'เต็มจอ'
+  }
+  const report=()=>[$('chat-caption').textContent,$('chat-log').innerText].join('\n')
+  $('chat-copy').onclick=async()=>{
+    try{await navigator.clipboard.writeText(report());$('chat-state').textContent='คัดลอกบทสนทนาแล้ว'}
+    catch{$('chat-state').textContent='คัดลอกไม่ได้ กรุณาเลือกดาวน์โหลด'}
+  }
+  $('chat-download').onclick=()=>{
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob(['\uFEFF',report()],{type:'text/plain;charset=utf-8'}))
+    link.download='SPL-report.txt'
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  }
+  function display(q,result,local){
+    const log=$('chat-log'),box=node('article','')
+    box.append(node('strong',local?'SPL · คำนวณในเครื่อง':'Gemini'),node('div',result.text))
+    if(result.table?.length){
+      const table=node('table',''),head=table.createTHead().insertRow()
+      head.append(node('th','สาขา'),node('th','ยอด'))
+      if(result.compare)head.append(node('th','เปลี่ยนแปลง'))
+      const body=table.createTBody()
+      const max=Math.max(1,...result.table.map(row=>row[3]))
+      for(const [name,value,change,size] of result.table){
+        const row=body.insertRow(-1)
+        const cell=row.insertCell()
+        cell.append(node('span',name))
+        const bar=node('span','')
+        bar.className='chat-bar'
+        bar.style.width=(size/max*100)+'%'
+        cell.append(bar)
+        row.insertCell().textContent=value
+        if(change)row.insertCell().textContent=change
+      }
+      box.append(table)
+    }
+    log.append(node('p','คุณ · '+q),box)
+    remember(q,box.innerText)
+    $('chat-filters').open=false
+    log.scrollTop=log.scrollHeight
+    if($('chat-text').value.trim()===q)$('chat-text').value=''
+    $('chat-state').textContent=local?'ตอบจากข้อมูลที่โหลดล่าสุด · ไม่ใช้โควตา':'ตรวจสอบตัวเลขก่อนใช้งาน'
+  }
+  $('chat-quick').onclick=e=>{
+    if(e.target.tagName==='BUTTON'&&!$('chat-send').disabled){
+      $('chat-text').value=e.target.textContent
+      $('chat-form').requestSubmit()
+    }
+  }
+  for(const field of ['chat-from','chat-to'])$(field).onchange=reset
+  $('chat-clear').onclick=()=>{
+    sessionStorage.removeItem(historyKey())
+    reset()
+    $('chat-state').textContent='ล้างแชตและประวัติในแท็บนี้แล้ว'
+  }
   $('ai-a').closest('.scope-pair').addEventListener('change',reset)
   $('chat-form').onsubmit=async e=>{
     e.preventDefault()
     const q=$('chat-text').value.trim(),button=$('chat-send'),state=$('chat-state')
-    if(!q||button.disabled||!$('chat-allow').checked)return
-    if(scope!==JSON.stringify(ids()))return reset()
+    if(!q||button.disabled)return
+    if(/(@|https?:|(?:\d[ -]?){9}|Bearer |sb_secret_|AIza)/i.test(q)){
+      state.textContent='กรุณาลบข้อมูลส่วนตัว ลิงก์ หรือรหัสลับก่อนถาม'
+      return
+    }
+    if(scope!==key())return reset()
+    const [from,to]=dates()
+    if(from&&to&&from>to){
+      $('chat-filters').open=true
+      state.textContent='วันสิ้นสุดต้องไม่ก่อนวันเริ่มต้น'
+      return
+    }
+    const result=SalesChat.answer(q,ids(),from,to)
+    if(result)return display(q,result,true)
+    if(!$('chat-allow').checked){
+      state.textContent='คำถามนี้ต้องใช้ Gemini กรุณายืนยันก่อนส่ง หรือเลือกคำถามแนะนำฟรี'
+      return
+    }
     const token=session
     button.disabled=true
     state.textContent='กำลังวิเคราะห์…'
     try{
-      const answer=await Workspace.chat([...turns,q],ids())
+      const answer=await Workspace.chat([...turns,q],ids(),from||to?{from,to}:undefined)
       if(token!==session)return
       turns=[...turns,q,answer.slice(0,1200)].slice(-20)
-      const log=$('chat-log')
-      log.append(node('p','คุณ · '+q),node('p','Gemini · '+answer))
-      log.scrollTop=log.scrollHeight
-      if($('chat-text').value.trim()===q)$('chat-text').value=''
-      state.textContent='ตรวจสอบตัวเลขก่อนใช้งาน · เปลี่ยนสาขาแล้วแชตจะเริ่มใหม่'
+      display(q,{text:answer},false)
     }catch(err){if(token===session)state.textContent=err.message}
     finally{if(token===session)button.disabled=false;refreshQuota()}
   }
@@ -135,7 +229,7 @@ const Studio=(()=>{
   }
   function refresh(role){
     if(!Workspace.shared)return
-    if(scope!==JSON.stringify(ids()))reset()
+    if(scope!==key())reset()
     admin=role==='admin'
     $('studio-save').hidden=!admin
     $('studio-list').hidden=false

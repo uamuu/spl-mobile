@@ -29,7 +29,7 @@
     <link rel="stylesheet" href="ui/animation.css?rev=f34aa63a6731">
     <link rel="stylesheet" href="ui/insights.css?rev=d3d0e7fc2d81">
     <link rel="stylesheet" href="ui/mobile.css?rev=9e0630b7f176">
-    <link rel="stylesheet" href="ui/workspace.css?rev=ab518de8f142">
+    <link rel="stylesheet" href="ui/workspace.css?rev=ed40227e1006">
     <link rel="stylesheet" href="signin.css?rev=5cc60780560b">
     <script src="ui/theme.js?rev=0738f54d4be3"></script>
 </head><body>
@@ -830,14 +830,30 @@
                       <p id="ai-scope-note"></p>
                       <button hidden id="chat-launch" type="button" aria-label="คุยกับ Gemini AI" aria-haspopup="dialog" aria-controls="studio-chat" title="คุยกับ Gemini AI">AI</button>
                       <dialog id="studio-chat" aria-labelledby="chat-title">
-                       <header><h3 id="chat-title">คุยกับ Gemini</h3><button type="button" id="chat-close" aria-label="ปิดแชต">×</button></header>
-                       <div id="chat-scope"></div>
+                       <header><h3 id="chat-title">ผู้ช่วยยอดขาย</h3><button type="button" id="chat-expand" aria-pressed="false">เต็มจอ</button><button type="button" id="chat-close" aria-label="ปิดแชต">×</button></header>
+                       <details id="chat-filters" open>
+                        <summary id="chat-caption">สาขาและช่วงเวลา</summary>
+                        <div id="chat-scope"></div>
+                        <div class="chat-dates">
+                         <label>ตั้งแต่<input type="date" id="chat-from"></label>
+                         <label>ถึง<input type="date" id="chat-to"></label>
+                        </div>
+                        <small>เปลี่ยนตัวกรองแล้วเริ่มแชตใหม่ · ไม่กรอกวันที่เพื่อดูทุกช่วง</small>
+                       </details>
                        <div id="chat-quota" role="status"></div>
-                       <small>เปลี่ยนสาขาแล้วแชตจะเริ่มใหม่</small>
+                       <div id="chat-quick" aria-label="คำถามที่ไม่ใช้โควตา">
+                        <button type="button">ยอดขายรวม</button><button type="button">ลูกค้ากี่คน</button><button type="button">5 อันดับสาขา</button><button type="button">ยอดลดลง</button><button type="button">เดือนนี้เทียบเดือนก่อน</button><button type="button">สาขาไหนลูกค้าไม่กลับมามากที่สุด</button>
+                       </div>
                        <div id="chat-log" role="log"></div>
+                       <div id="chat-tools">
+                        <button type="button" id="chat-copy">คัดลอก</button>
+                        <button type="button" id="chat-download">ดาวน์โหลด</button>
+                        <button type="button" id="chat-history">ประวัติในแท็บนี้</button>
+                       </div>
+                       <div id="chat-past" hidden></div>
                        <form id="chat-form">
                          <textarea id="chat-text" rows="2" required maxlength="600" placeholder="ถามต่อได้ เช่น ถ้างบเหลือครึ่งหนึ่งควรปรับแผนอย่างไร" aria-label="คำถามถึง Gemini"></textarea>
-                         <label><input type="checkbox" required id="chat-allow"> ส่งคำถาม ประวัติสูงสุด 10 รอบ และตัวเลขรวมให้ Gemini ห้ามใส่ข้อมูลลูกค้าหรือรหัสลับ</label>
+                         <label><input type="checkbox" id="chat-allow"> อนุญาตให้ Gemini ช่วยวิเคราะห์ โดยส่งคำถาม ประวัติ Gemini สูงสุด 10 รอบ และตัวเลขรวม ห้ามใส่ข้อมูลลูกค้าหรือรหัสลับ</label>
                          <p id="chat-state" role="status"></p>
                          <button id="chat-send" class="primary-button">ส่งคำถาม</button>
                          <button id="chat-clear" type="button" class="secondary-button">ล้างแชต</button>
@@ -992,8 +1008,9 @@
 <script defer src="vault.js?rev=faabcb5e0630"></script>
 <script defer src="ui/columns.js?rev=51f588789a9a"></script>
 <script defer src="ui/sheet.js?rev=ef062005ed10"></script>
-<script defer src="workspace.js?rev=412601b65189"></script>
-<script defer src="ui/studio.js?rev=00b6c998c7db"></script>
+<script defer src="workspace.js?rev=2c0c7a8e8d61"></script>
+<script defer src="ui/sales-chat.js?rev=9bc80ead2413"></script>
+<script defer src="ui/studio.js?rev=cd1c817d6b82"></script>
 <script defer src="ui/summary.js?rev=61b59a3eefe0"></script>
 <script defer src="ui/analytics.js?rev=0634adfd7a83"></script>
 <script defer src="ui/branches.js?rev=ce331bee9044"></script>

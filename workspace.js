@@ -97,7 +97,11 @@ const Workspace=(()=>{
       if(!profile.data){await cloud.auth.signOut({scope:'local'});error(401)}
       return profile.data
     }
-    if(path==='logout'){await cloud.auth.signOut({scope:'local'});return {}}
+    if(path==='logout'){
+      sessionStorage.removeItem('spl-chat:'+SalesChat.owner)
+      await cloud.auth.signOut({scope:'local'})
+      return {}
+    }
     const session=(await cloud.auth.getSession()).data.session
     if(!session)error(401)
     if(path==='password'){
@@ -121,6 +125,7 @@ const Workspace=(()=>{
         if(entries)state.files.push({entries,enabled:true})
       }
       indexFiles(state.files)
+      SalesChat.load(state)
       return dashboard(state,new URLSearchParams(path.split('?')[1]))
     }
     if(path==='branches/rename'&&!body.imported)error(400)
@@ -521,8 +526,8 @@ const Workspace=(()=>{
     if(error)throw Error(error.message)
     return data
   }
-  async function chat(turns,branchIds){
-    const {data,error}=await cloud.functions.invoke('spl-insight',{body:{topic:'chat',consent:true,turns,branchIds}})
+  async function chat(turns,branchIds,range){
+    const {data,error}=await cloud.functions.invoke('spl-insight',{body:{topic:'chat',consent:true,turns,branchIds,range}})
     if(error||!data?.text)throw Error(({400:'ตรวจข้อความและลบข้อมูลส่วนตัวหรือลิงก์',422:'ต้องมีลูกค้าอย่างน้อย 5 รายต่อสาขาที่เลือก',529:'Gemini จำกัดการเรียกใช้งาน กรุณาลองใหม่ภายหลัง',429:'โควตาวันนี้เต็มแล้ว'})[error?.context?.status]||'ติดต่อ Gemini ไม่สำเร็จ กรุณาลองใหม่')
     return data.text
   }
